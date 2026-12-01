@@ -13,6 +13,7 @@ separate file, no naming scheme, no required format beyond that.
 
 ### Added
 
+- `arkitect install qwen` writes Arkitect's pointer into the project-root `AGENTS.md` that Qwen Code reads, and the agent and MCP setup tables name Qwen Code's verified routes. It reuses the shared adapter instead of inventing a duplicate `QWEN.md`.
 - The Claude Code plugin asks before a Draw.io MCP tool opens the hosted editor (#487). A new `PreToolUse` hook, `hooks/hosted-editor.mjs`, matches `open_drawio_xml`, `open_drawio_csv` and `open_drawio_mermaid` from any server, plugin-bundled ones included, and asks you with a sentence naming Draw.io Desktop and the VS Code extension as the local route. It asks and does not refuse, since a script cannot tell your diagram from other content. `list_pages`, `get_page`, `set_page` and `search_shapes` are untouched, and no build, command or output changes. The plugin now carries six hooks. Other hosts keep the written rule only.
 
 ### Changed

@@ -189,6 +189,15 @@ test('every alias resolves to a real adapter', () => {
   }
   assert(!Object.hasOwn(adapters.ALIASES, 'gemini'), 'gemini is an adapter, not an alias of one');
   eq(adapters.ADAPTERS.gemini.file, 'GEMINI.md', 'Gemini reads GEMINI.md by default');
+  eq(adapters.ALIASES.qwen, 'agents', 'Qwen Code reads AGENTS.md from the project root');
+});
+
+test('install qwen writes only the AGENTS.md route Qwen Code reads', () => {
+  const dir = join(TMP, 'qwen');
+  const out = cli(['install', 'qwen', '--dir', dir]);
+  assert(existsSync(join(dir, 'AGENTS.md')), 'install qwen did not write AGENTS.md');
+  assert(!existsSync(join(dir, 'QWEN.md')), 'install qwen invented a QWEN.md route');
+  assert(out.includes('Qwen Code') && out.includes('AGENTS.md'), 'install qwen does not name its verified route');
 });
 
 test('install writes each adapter into the target project', () => {
