@@ -142,7 +142,7 @@ for them by name.
 export const ADAPTERS = {
   agents: {
     file: 'AGENTS.md',
-    hosts: 'Codex, OpenCode, Antigravity, Pi, Amp, Jules, most others',
+    hosts: 'Codex, Qwen Code, OpenCode, Antigravity, Pi, Amp, Jules, most others',
     render: body,
     merge: true,
   },
@@ -189,6 +189,7 @@ export const ADAPTERS = {
 // An alias names one adapter or several.
 export const ALIASES = {
   codex: ['agents', 'codex-skill'],
+  qwen: 'agents',
   antigravity: 'agents',
   pi: 'agents',
   generic: 'agents',
@@ -303,7 +304,7 @@ export function install(root, argv) {
   }
 
   if (!parsed.options.print && chosen.includes('agents')) {
-    console.log('\nCodex, Antigravity and Pi read AGENTS.md from the project root - which is what was just written.');
+    console.log('\nCodex, Qwen Code, Antigravity and Pi read AGENTS.md from the project root - which is what was just written.');
   }
   if (!parsed.options.print && chosen.includes('gemini')) {
     console.log('\nGemini CLI reads GEMINI.md from the project root - which is what was just written.');

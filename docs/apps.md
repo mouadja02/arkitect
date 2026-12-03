@@ -98,6 +98,7 @@ other hosts:
 | Cursor | `.cursor/mcp.json` or `~/.cursor/mcp.json` | `"mcpServers": { "drawio": { "command": "npx", "args": [...] } }` |
 | VS Code, Copilot | `.vscode/mcp.json` | `"servers": { "drawio": { "command": "npx", "args": [...] } }` |
 | OpenCode | `opencode.json` | `"mcp": { "drawio": { "type": "local", "command": ["npx", "--yes", "--ignore-scripts", "@drawio/mcp"], "enabled": true } }` |
+| Qwen Code | `.qwen/settings.json` | `"mcpServers": { "drawio": { "command": "npx", "args": ["--yes", "--ignore-scripts", "@drawio/mcp"] } }` |
 | Antigravity | its MCP settings | the same command and arguments |
 
 | tool | Arkitect's rule |
