@@ -24,6 +24,7 @@ separate file, no naming scheme, no required format beyond that.
 
 ### Fixed
 
+- An Excalidraw PNG render waits for the screenshot when the browser process it started exits before writing it (#492). A browser that hands the work to another process and exits 0 failed with "the browser exited without writing a screenshot" while the PNG arrived a moment later; the supervisor now gives it five seconds. A render whose PNG is already complete returns as before, and one where nothing is written fails with the same message, five seconds later than it did. Draw.io renders through Draw.io Desktop and are unchanged.
 - The packaging test fails when `npm pack` includes a file git does not track and names it (#496), where an untracked note under a shipped directory such as `docs/` could enter a hand-built package while the suite passed. Outside a git checkout the added comparison is skipped; the existing package-content checks still run.
 
 ## [2.5.1] — 2026-11-18
