@@ -3432,6 +3432,42 @@ test('browser supervision finishes a complete screenshot without waiting for bro
   }
 });
 
+// The process started can hand the work to another and exit 0 first. The
+// supervisor called that finished, so the render failed and the PNG turned up a
+// moment later (#492). A writer left in the browser's own process group must
+// outlive that exit too: on Linux and macOS the group is killed once the
+// supervisor is done.
+test('a browser that exits before its screenshot is written is waited for (#492)', () => {
+  const dir = join(TMP, 'browser-handoff');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const png = join(dir, 'input.png');
+  const fixture = join(dir, 'launcher.mjs');
+  writeFileSync(png, makePng({ alpha: false }));
+  writeFileSync(fixture, `
+    import { spawn } from 'node:child_process';
+    const [mode, input, ...args] = process.argv.slice(2);
+    const shot = args.find((a) => a.startsWith('--screenshot=')).slice('--screenshot='.length);
+    const writer = 'setTimeout(() => require("fs").copyFileSync(process.argv[1], process.argv[2]), 600)';
+    if (mode !== 'never') spawn(process.execPath, ['-e', writer, input, shot], { detached: mode === 'detached', stdio: 'ignore' }).unref();
+  `);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"></svg>';
+  const render = (mode) => browserLib.rasteriseSvg(svg, {
+    browser: 'stand-in', width: 100, workRoot: dir,
+    runner: (exe, args, options) => browserLib.runBrowser(process.execPath, [fixture, mode, png, ...args], options),
+  });
+  // Windows ends a child that is not detached along with the node process that
+  // started it, so only the other two hosts have the second shape to stand in for.
+  for (const mode of process.platform === 'win32' ? ['detached'] : ['detached', 'same-group']) {
+    assert(render(mode).bytes.equals(readFileSync(png)), `${mode}: the PNG written after the exit is the one returned`);
+  }
+  let error = '';
+  const started = Date.now();
+  try { render('never'); } catch (e) { error = e.message; }
+  assert(error.includes('exited without writing a screenshot'), `an exit with no PNG still fails: ${error}`);
+  assert(Date.now() - started < 60000, 'after a short wait, not the whole render timeout');
+});
+
 // Runs wherever a Chromium-based browser is installed, which includes every CI
 // runner; elsewhere it says so and passes, so the skip count stays exact.
 test('a real local browser renders a real PNG where one is installed (#39)', () => {

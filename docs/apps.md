@@ -18,16 +18,23 @@ nothing else: the browser refuses those requests, and the fonts and analytics
 the app fetches on load. The fonts it needs are in the image (#348).
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d     # http://127.0.0.1:3000
-docker compose -f docker/docker-compose.yml down
-EXCALIDRAW_PORT=8080 docker compose -f docker/docker-compose.yml up -d
+docker compose -f "$(arkitect where)/docker/docker-compose.yml" up -d     # http://127.0.0.1:3000
+docker compose -f "$(arkitect where)/docker/docker-compose.yml" down
+EXCALIDRAW_PORT=8080 docker compose -f "$(arkitect where)/docker/docker-compose.yml" up -d
 ```
 
-Or through the PowerShell helper, which waits until the app answers, opens the
-browser and reveals a file to drag in:
+`arkitect where` prints the install folder, so these run from any folder, in
+bash, zsh or PowerShell (the `EXCALIDRAW_PORT=` form is bash and zsh). With no
+`arkitect` on your PATH, as with the plugin alone or a clone, write the install
+folder in place of `$(arkitect where)`; in a clone, `node bin/arkitect.mjs where`
+prints it. Then open http://127.0.0.1:3000 (`open` on macOS, `xdg-open` on
+Linux, `Start-Process` in PowerShell) and drag the file onto the canvas.
+
+On Windows, the PowerShell helper starts the container, waits until the app
+answers, opens the browser and reveals a file to drag in:
 
 ```powershell
-$S = "skills/arkitect-excalidraw/scripts"
+$S = "$(arkitect where)/skills/arkitect-excalidraw/scripts"
 & $S/excalidraw-docker.ps1 -Open -Path docs/architecture.excalidraw
 & $S/excalidraw-docker.ps1 -Library        # reveal your built-icon library
 & $S/excalidraw-docker.ps1 -Status         # also -Up, -Down, -Logs, -Port 8080

@@ -4466,6 +4466,40 @@ test('every command a hint prints runs from the project folder, not only from th
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// The documented way to the real app was a compose path relative to the
+// checkout, which fails from a project folder, and a PowerShell helper as the
+// only way to open a scene (#435). A command names the install one of two ways:
+// `arkitect where` in the docs, and the skill's own folder in a skill reference.
+test('every documented command that starts the Excalidraw container runs from outside the install (#435)', () => {
+  const where = cli(['where'], { cwd: tmpdir() }).trim();
+  const anchors = { '$(arkitect where)/': where, '<skill>/': join(where, 'skills', 'arkitect-excalidraw') };
+  const rel = (f) => relative(ROOT, f).replace(/\\/g, '/');
+  const documents = FILES.filter((f) => /\.mdc?$|(^|\/)docker-compose\.yml$/.test(rel(f))
+    && !/^(CHANGELOG\.md$|evals\/|tests\/)/.test(rel(f)));
+  let found = 0;
+  const resolves = (file, path) => {
+    const anchor = Object.keys(anchors).find((a) => path.startsWith(a));
+    assert(anchor, `${rel(file)}: "${path}" is relative to wherever the command is run`);
+    assert(existsSync(join(anchors[anchor], path.slice(anchor.length))), `${rel(file)}: "${path}" names no file in the install`);
+    found++;
+  };
+  for (const file of documents) {
+    const text = readFileSync(file, 'utf8');
+    for (const [, quoted, bare] of text.matchAll(/docker compose -f (?:"([^"\n]+)"|([^\s`]+))/g)) resolves(file, quoted ?? bare);
+    // The helper starts the container too (-Up, -Open, -Library), straight or through $S.
+    const folder = /^\$S = "([^"\n]+)"/m.exec(text)?.[1];
+    for (const [, path] of text.matchAll(/^(?:& )?"?((?:\.\/|\$S\/|<skill>\/|\$\(arkitect where\)\/)[^"\s]*excalidraw-docker\.ps1)/gm)) {
+      resolves(file, path.startsWith('$S/') ? `${folder}/${path.slice(3)}` : path);
+    }
+    assert(!text.includes('npm run excalidraw:'), `${rel(file)}: an npm script only the checkout has`);
+  }
+  assert(found >= 8, `the commands were found to check: ${found}`);
+  const reference = readFileSync(join(ROOT, 'skills', 'arkitect-excalidraw', 'references', 'rendering.md'), 'utf8');
+  const shell = [...reference.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]).join('');
+  assert(/docker compose -f \S+ up -d/.test(shell), 'the reference starts the app without PowerShell');
+  assert(/`open`[^]*`xdg-open`/.test(reference) && /drag the `\.excalidraw` file/.test(reference), 'and says how a scene is opened in it');
+});
+
 // -------------------------------------------------------------
 
 finish();

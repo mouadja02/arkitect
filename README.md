@@ -95,7 +95,7 @@ has the full statement.
 | looks | crisp, formal, vendor icons | hand-drawn |
 | for | a client, a review board, an RFC; AWS-heavy designs; several pages; as-is/to-be | system design, component and block diagrams, flows, README art |
 | icons | 18 packs, 4,850 marks + built-in `mxgraph.aws4.*` + fetched logos | 1,162 native items across 36 libraries + 4,850 shared marks as embedded artwork |
-| edit in | Draw.io Desktop or VS Code, never the hosted editor | the local container (`npm run excalidraw:up`) or excalidraw.com |
+| edit in | Draw.io Desktop or VS Code, never the hosted editor | the [local container](docs/apps.md#excalidraw-container) or excalidraw.com |
 
 <div align="center">
 

@@ -24,6 +24,8 @@ separate file, no naming scheme, no required format beyond that.
 
 ### Fixed
 
+- An Excalidraw PNG render waits for the screenshot when the browser process it started exits before writing it (#492). A browser that hands the work to another process and exits 0 failed with "the browser exited without writing a screenshot" while the PNG arrived a moment later; the supervisor now gives it five seconds. A render whose PNG is already complete returns as before, and one where nothing is written fails with the same message, five seconds later than it did. Draw.io renders through Draw.io Desktop and are unchanged.
+- The documented ways to open a scene in the local Excalidraw app run from any folder, and opening a scene no longer needs PowerShell (#435). The compose commands in `docs/apps.md`, `docs/getting-started.md` and the compose file's header were paths relative to a checkout; they now start from `$(arkitect where)`. `references/rendering.md` gives the Excalidraw skill a `docker compose` command from its own folder and the open-and-drag step for macOS, Linux and PowerShell, and keeps the PowerShell helper as the Windows shortcut. The README links to the app's section instead of naming `npm run excalidraw:up`, which only a checkout has and still works there.
 - The packaging test fails when `npm pack` includes a file git does not track and names it (#496), where an untracked note under a shipped directory such as `docs/` could enter a hand-built package while the suite passed. Outside a git checkout the added comparison is skipped; the existing package-content checks still run.
 
 ## [2.5.1] — 2026-11-18

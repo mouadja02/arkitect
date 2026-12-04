@@ -48,10 +48,12 @@ The spec format is in [cli.md](cli.md#drawio-spec).
 
 ## 2. Open it
 
-Excalidraw: start the local app and drag the file onto the canvas.
+Excalidraw: start the local app, open the address and drag the file onto the
+canvas. [apps.md](apps.md#excalidraw-container) has the form for an install with
+no `arkitect` on your PATH.
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d      # http://localhost:3000
+docker compose -f "$(arkitect where)/docker/docker-compose.yml" up -d      # http://127.0.0.1:3000
 ```
 
 Draw.io: open the file in Draw.io Desktop or the VS Code extension, never the

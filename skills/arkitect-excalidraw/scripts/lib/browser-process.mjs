@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+// The process that was started can hand the work to another and exit 0 before
+// the screenshot is on disk (#492). The PNG gets this long to appear.
+const EXIT_GRACE = 5000;
+
 // A header alone can be visible while Chromium is still writing. Walk whole
 // chunks through IEND before treating the screenshot as finished.
 export function completePng(bytes) {
@@ -35,11 +39,18 @@ async function supervise(exe, args, { timeout, log, screenshot }) {
   try {
     child = spawn(exe, args, { stdio: ['ignore', fd, fd], detached: group, windowsHide: true });
     return await new Promise((resolve) => {
+      const written = () => {
+        try { return completePng(readFileSync(screenshot)); } catch { return false; /* not written yet */ }
+      };
       child.once('error', (error) => resolve({ error: error.message, code: error.code }));
-      child.once('exit', (status, signal) => resolve(status === 0 ? {} : { error: `exited with ${status ?? signal}`, status, signal }));
-      poll = setInterval(() => {
-        try { if (completePng(readFileSync(screenshot))) resolve({}); } catch { /* not written yet */ }
-      }, 100);
+      child.once('exit', (status, signal) => {
+        if (status !== 0) return resolve({ error: `exited with ${status ?? signal}`, status, signal });
+        if (written()) return resolve({});
+        // The poll below goes on; with no PNG by then, the caller says which is missing.
+        clearTimeout(deadline);
+        deadline = setTimeout(() => resolve({}), EXIT_GRACE);
+      });
+      poll = setInterval(() => { if (written()) resolve({}); }, 100);
       deadline = setTimeout(() => resolve({ error: 'browser screenshot timed out', code: 'ETIMEDOUT' }), timeout);
     });
   } finally {

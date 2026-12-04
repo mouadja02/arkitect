@@ -45,14 +45,24 @@ goes where they say, not into `.analysis/`.
 
 The ground truth for appearance: the real app, the real fonts, the real renderer.
 Open it when the user wants to see or edit the real thing, and before claiming a
-scene looks right in Excalidraw itself.
+scene looks right in Excalidraw itself. It needs Docker. `<skill>` below is this
+skill's folder, as `SKILL.md` names it, so each command runs from the project.
+
+```bash
+docker compose -f "<skill>/../../docker/docker-compose.yml" up -d     # http://127.0.0.1:3000
+docker compose -f "<skill>/../../docker/docker-compose.yml" down
+```
+
+Once it is up, open that address (`open` on macOS, `xdg-open` on Linux,
+`Start-Process` in PowerShell) and drag the `.excalidraw` file onto the canvas.
+Built icons are a library to drag in too,
+`~/.arkitect/excalidraw/icons/house.excalidrawlib` (under `$ARKITECT_HOME` when
+set). On Windows a helper does these steps:
 
 ```powershell
-./scripts/excalidraw-docker.ps1 -Up        # http://127.0.0.1:3000
-./scripts/excalidraw-docker.ps1 -Open -Path scene.excalidraw
-./scripts/excalidraw-docker.ps1 -Library   # reveal the house icon library to drag in
-./scripts/excalidraw-docker.ps1 -Status
-./scripts/excalidraw-docker.ps1 -Down
+& "<skill>/scripts/excalidraw-docker.ps1" -Open -Path scene.excalidraw
+& "<skill>/scripts/excalidraw-docker.ps1" -Library   # reveal the house icon library
+& "<skill>/scripts/excalidraw-docker.ps1" -Status    # also -Up, -Down
 ```
 
 It is the same static app as excalidraw.com, served on 127.0.0.1 under a policy
@@ -61,8 +71,7 @@ and AI tools cannot upload anything drawn. Scenes live in the browser and in
 the files on disk. Two
 consequences: there is no server-side save (the `.excalidraw` file is the source
 of truth), and the app cannot open a file off the disk by itself, which is why
-`-Open` starts the container, opens the browser and reveals the file in Explorer
-to drag onto the canvas.
+the file is dragged in; `-Open` reveals it in Explorer for that.
 
 ## Renders and pull requests
 
