@@ -1,7 +1,7 @@
 # Excalidraw, running locally.
 #
-#   docker compose -f docker/docker-compose.yml up -d
-#   docker compose -f docker/docker-compose.yml down
+#   docker compose -f "$(arkitect where)/docker/docker-compose.yml" up -d
+#   docker compose -f "$(arkitect where)/docker/docker-compose.yml" down
 #
 # The official image is the same static app as excalidraw.com, served by nginx
 # on container port 80. Scenes live in the browser's local storage and in the
