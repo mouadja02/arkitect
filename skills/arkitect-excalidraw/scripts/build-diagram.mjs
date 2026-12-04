@@ -33,7 +33,7 @@ import {
 } from './lib/excalidraw-core.mjs';
 export { SPEC_KEY };
 import { resolveIcon, unattended } from './find-icon.mjs';
-import { connectorCrossings, segmentHitsBox, STROKE_STYLES, FILL_STYLES, RESTATED, validateFile } from './validate-excalidraw.mjs';
+import { connectorCrossings, crossesBorder, segmentHitsBox, STROKE_STYLES, FILL_STYLES, RESTATED, validateFile } from './validate-excalidraw.mjs';
 import { todoOf, verdict, cap } from '../../arkitect-drawio/scripts/lib/todo.mjs';
 import { engineStore } from '../../arkitect-drawio/scripts/lib/store.mjs';
 import { staleImageNotes } from '../../arkitect-drawio/scripts/lib/embedded-images.mjs';
@@ -1281,6 +1281,11 @@ function assemble(spec, style) {
 
   // ------------------------------------------------------------ edges
 
+  const holds = (bid, id) => {
+    for (let q = parentOf.get(id); q; q = byBoundary.get(q)?.parent) if (q === bid) return true;
+    return false;
+  };
+
   const usedKinds = new Set();
   const legendMismatches = [];
   const loopsOn = new Map();       // node id -> loops drawn on it so far
@@ -1331,10 +1336,6 @@ function assemble(spec, style) {
       const names = scopes.filter((el) => el.type === 'text').map(elementBox);
       // A boundary holding neither end is no place for the edge to run
       // through; a frame's name sits in a strip above it.
-      const holds = (bid, id) => {
-        for (let q = parentOf.get(id); q; q = byBoundary.get(q)?.parent) if (q === bid) return true;
-        return false;
-      };
       const walls = boundaries.filter((b) => boundaryBox.has(b.id) && !holds(b.id, e.from) && !holds(b.id, e.to))
         .map((b) => { const x = boundaryBox.get(b.id); return b.kind === 'frame' ? { ...x, y: x.y - FRAME_NAME, height: x.height + FRAME_NAME } : x; });
       const blocks = [...others, ...names, ...walls];
@@ -1433,21 +1434,39 @@ function assemble(spec, style) {
         // first, to the first spot clear of boundary strokes as well, the
         // label staying beside its own run. One sat on an icon in the AWS
         // template (#319).
-        const borders = scopes.filter((el) => el.type === 'rectangle').flatMap((r) => {
-          const [x0, y0, x1, y1] = [r.x, r.y, r.x + r.width, r.y + r.height];
-          return [[{ x: x0, y: y0 }, { x: x1, y: y0 }], [{ x: x1, y: y0 }, { x: x1, y: y1 }],
-            [{ x: x0, y: y1 }, { x: x1, y: y1 }], [{ x: x0, y: y0 }, { x: x0, y: y1 }]];
-        });
-        const clear = (b) => !hits(b) && !borders.some(([p, q]) => segmentHitsBox(p, q, b));
-        const half = Math.abs(m.width / 2 * ux) + Math.abs(m.height / 2 * uy) + 12;
-        const room = Math.max(mid.from ?? 0, mid.to ?? 0) - half;
-        search: for (let d = 16; hits(at(sign)) && d <= room; d += 16) {
-          for (const [s, dd] of [[sign, d], [-sign, d], [sign, -d], [-sign, -d]]) {
-            if ((dd > 0 ? mid.to : mid.from) - half >= d && clear(at(s, dd))) {
-              [sign, slide] = [s, dd];
-              break search;
+        // A frame that holds both ends grows to hold the label, so its edge is
+        // no obstacle here.
+        const borders = [
+          ...scopes.filter((el) => el.type === 'rectangle'),
+          ...boundaries.filter((b) => b.kind === 'frame' && !(holds(b.id, e.from) && holds(b.id, e.to)))
+            .map((b) => boundaryBox.get(b.id)),
+        ];
+        // Judged where it is written, on whole pixels: half a pixel put one label
+        // on a border the search had called clear.
+        const crosses = (b) => borders.some((r) => crossesBorder({ ...b, x: Math.round(b.x), y: Math.round(b.y) }, r));
+        const clear = (b) => !crosses(b) && !hits(b);
+        const reach = (margin) => Math.abs(m.width / 2 * ux) + Math.abs(m.height / 2 * uy) + margin;
+        // The first clear spot along the run, nearest the middle first.
+        const search = (from, step, margin, fits) => {
+          const half = reach(margin);
+          const room = Math.max(mid.from ?? 0, mid.to ?? 0) - half;
+          for (let d = from; d <= room || d === 0; d += step) {
+            for (const [s, dd] of [[sign, d], [-sign, d], [sign, -d], [-sign, -d]]) {
+              if ((dd === 0 || (dd > 0 ? mid.to : mid.from) - half >= d) && fits(at(s, dd))) {
+                [sign, slide] = [s, dd];
+                return true;
+              }
             }
           }
+          return false;
+        };
+        if (hits(at(sign))) search(16, 16, 12, clear);
+        // On a border, or about to touch one: the gap beside it is often a few
+        // pixels wider than the label, so look in small steps and closer to the
+        // run's ends, for a spot with air round the text, then for any (#475).
+        const near = (b) => crosses({ x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8 });
+        if (near(at(sign, slide)) && !search(0, 2, 4, (b) => !near(b) && !hits(b)) && crosses(at(sign, slide))) {
+          search(0, 2, 4, clear);
         }
       }
       const t = text({

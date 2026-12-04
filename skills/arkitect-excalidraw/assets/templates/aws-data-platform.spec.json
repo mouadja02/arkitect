@@ -1,11 +1,11 @@
 {
-  "_comment": "Second worked example: a large, detailed cloud architecture, where starter-architecture.spec.json is the small tour of every node and connector kind. Everything here is drawn from one bundled library (aws-architecture-icons), which is why the marks look like a set rather than a collection. Worth copying the shape of: column-per-phase regions sized from their contents, a caption naming the ROLE under an icon that already draws its own product name, a sublabel carrying the scaling or availability fact, an error lane along the bottom with the recovery loop closed back into the flow, a cross-cutting band that is labelled rather than wired to everything, assumptions in a note on the canvas, and fractional col/row values used to place things off the main grid. Note the handful of route:\"straight\" edges - each one is an elbow that would otherwise have been routed through another icon. The error lane's padLeft lines it up with the band below it, which also keeps its name clear of the straight edge into the dead-letter queue.",
+  "_comment": "Second worked example: a large, detailed cloud architecture, where starter-architecture.spec.json is the small tour of every node and connector kind. Everything here is drawn from one bundled library (aws-architecture-icons), which is why the marks look like a set rather than a collection. Worth copying the shape of: column-per-phase regions sized from their contents, a caption naming the ROLE under an icon that already draws its own product name, a sublabel carrying the scaling or availability fact, an error lane along the bottom with the recovery loop closed back into the flow, edge labels broken onto two lines where the gap between two regions is narrow, a cross-cutting band that is labelled rather than wired to everything, assumptions in a note on the canvas, and fractional col/row values used to place things off the main grid. Note the handful of route:\"straight\" edges - each one is an elbow that would otherwise have been routed through another icon. The error lane's padLeft lines it up with the band below it, which also keeps its name clear of the straight edge into the dead-letter queue.",
 
   "title": "AWS data platform — decoupled, distributed, scalable, highly available",
   "canvasBackground": "white",
 
   "style": { "roughness": 1, "fontFamily": 1, "strokeWidth": 2, "rounded": true },
-  "layout": { "originX": 0, "originY": 0, "colPitch": 360, "rowPitch": 270 },
+  "layout": { "originX": 0, "originY": 0, "colPitch": 420, "rowPitch": 270 },
 
   "boundaries": [
     { "id": "sources",  "kind": "scope", "label": "Source systems", "color": "black" },
@@ -16,7 +16,7 @@
     { "id": "process",  "kind": "scope", "label": "Processing", "color": "teal", "parent": "aws" },
     { "id": "storage",  "kind": "scope", "label": "Lakehouse", "color": "cyan", "parent": "aws" },
     { "id": "serving",  "kind": "scope", "label": "Serving & consumption", "color": "green", "parent": "aws" },
-    { "id": "errors",   "kind": "scope", "label": "Error handling & recovery", "color": "red", "parent": "aws", "padLeft": 401 },
+    { "id": "errors",   "kind": "scope", "label": "Error handling & recovery", "color": "red", "parent": "aws", "padLeft": 461 },
     { "id": "ops",      "kind": "scope", "label": "Cross-cutting — attached to every component above", "color": "grey", "parent": "aws" }
   ],
 
@@ -93,7 +93,7 @@
     { "from": "saas",  "to": "appflow", "kind": "data", "label": "scheduled pull" },
 
     { "from": "apigw",   "to": "kds",  "kind": "flow", "label": "PUT records" },
-    { "from": "dms",     "to": "kds",  "kind": "data", "label": "change events" },
+    { "from": "dms",     "to": "kds",  "kind": "data", "label": "change\nevents" },
     { "from": "iot",     "to": "ebus", "kind": "data", "label": "IoT rule", "route": "straight" },
     { "from": "appflow", "to": "ebus", "kind": "data", "label": "SaaS events", "route": "straight" },
 
@@ -102,7 +102,7 @@
     { "from": "kds", "to": "firehose", "kind": "data", "label": "buffer" },
     { "from": "kds", "to": "flink",    "kind": "data", "label": "enrich" },
     { "from": "sqs", "to": "lam",      "kind": "flow", "label": "batch of 10" },
-    { "from": "sfn", "to": "glue",     "kind": "flow", "label": "run job · retry x3" },
+    { "from": "sfn", "to": "glue",     "kind": "flow", "label": "run job ·\nretry x3" },
 
     { "from": "firehose", "to": "raw",     "kind": "data", "label": "raw parquet" },
     { "from": "flink",    "to": "curated", "kind": "data" },
@@ -110,12 +110,12 @@
     { "from": "raw",      "to": "curated", "kind": "data", "label": "Glue ETL" },
     { "from": "glue",     "to": "gold",    "kind": "branch", "label": "passes DQ rules", "route": "straight" },
     { "from": "glue",     "to": "quar",    "kind": "error",  "label": "fails DQ rules" },
-    { "from": "gold",     "to": "ddb",     "kind": "data", "label": "hot aggregates" },
+    { "from": "gold",     "to": "ddb",     "kind": "data", "label": "hot\naggregates" },
 
-    { "from": "curated", "to": "rs",      "kind": "data", "label": "COPY into RA3" },
+    { "from": "curated", "to": "rs",      "kind": "data", "label": "COPY\ninto RA3" },
     { "from": "gold",    "to": "athena",  "kind": "data", "label": "query in place", "route": "straight" },
     { "from": "ddb",     "to": "appsync", "kind": "flow", "label": "single-digit ms", "route": "straight" },
-    { "from": "ddb",     "to": "os",      "kind": "data", "label": "streams to index" },
+    { "from": "ddb",     "to": "os",      "kind": "data", "label": "streams\nto index" },
 
     { "from": "rs",      "to": "qs",   "kind": "data" },
     { "from": "athena",  "to": "sm",   "kind": "data", "label": "features" },
