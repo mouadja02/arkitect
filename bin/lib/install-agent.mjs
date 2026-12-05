@@ -40,7 +40,8 @@ ${read} In short:
   Never substitute one product's mark for another; use a named placeholder and
   say so.
 - **Generate from a spec**, validate, render, and *look at the PNG* before
-  calling it done. Save the report and check it with \`report\` before sending it.
+  calling it done. Save the report, check it with \`report\`, and send the whole
+  report as your final reply.
 - **Nothing is uploaded.** Diagrams stay local; only a public product logo or
   the public Excalidraw catalogue ever leaves the machine, and never with
   anything from the diagram in the query.

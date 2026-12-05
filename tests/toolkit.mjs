@@ -3784,6 +3784,8 @@ test('arkitect report checks a saved report like the Stop hook, and every adapte
   for (const [name, adapter] of Object.entries(ADAPTERS)) {
     const text = adapter.render('/opt/arkitect');
     assert(/arkitect\.mjs"? report /.test(text), `${name} has no route to the report check`);
+    // The two command adapters are a pointer to AGENTS.md step 8, which says it, and their old bodies are matched on upgrade (#401).
+    if (!['cursor-command', 'opencode'].includes(name)) assert(/send the whole\s+report as your final reply/.test(text), `${name} does not say the final reply holds the report (#517)`);
   }
   assert(/node bin\/arkitect\.mjs report <file>`\s+\(`--png-viewed`/.test(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')), 'AGENTS.md step 8 names it');
 
