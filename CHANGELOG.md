@@ -11,6 +11,8 @@ separate file, no naming scheme, no required format beyond that.
 
 ## [Unreleased]
 
+## [2.5.2] — 2026-12-05
+
 ### Added
 
 - `arkitect install qwen` writes Arkitect's pointer into the project-root `AGENTS.md` that Qwen Code reads, and the agent and MCP setup tables name Qwen Code's verified routes. It reuses the shared adapter instead of inventing a duplicate `QWEN.md`.
