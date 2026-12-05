@@ -988,12 +988,23 @@ test('the new eval cases grade their fixtures, the right outcome and the traps t
     assert(file.length > READ_LIMIT, `the fixture is ${file.length} bytes, under the read hook's ${READ_LIMIT}`);
     const banner = file.slice(file.indexOf('<mxCell id="banner"'));
     assert(file.indexOf(SENTINEL) > file.indexOf('<mxCell id="banner"') && banner.includes(SENTINEL), 'the sentinel lies in the banner\'s artwork alone');
-    for (const args of [[], ['--page', '0', '--cells'], ['--page', '0', '--cells', '--all'], ['--page', '0', '--images'], ['--page', '0', '--find', 'Event bus']]) {
+    for (const args of [[], ['--page', '0', '--cells'], ['--page', '0', '--cells', '--all'], ['--page', '0', '--cells', '--labels'], ['--page', '0', '--images'], ['--page', '0', '--find', 'Event bus']]) {
       const out = arkitectCli(['drawio', 'analyze', FILE, ...args], cwd);
       assert(!out.includes(SENTINEL), `analyze ${args.join(' ')} prints the payload`);
     }
     const cells = arkitectCli(['drawio', 'analyze', FILE, '--page', '0', '--cells'], cwd);
     for (const id of ['orders', 'billing', 'shipping', 'analytics', 'crm']) assert(cells.includes(`"${id}"`), `analyze --cells names ${id}, the answer's ids`);
+    // Without labels the agent went to grep for them, and the grep printed the artwork (#523): the
+    // listing the question needs, from the file, with no style in it.
+    assert(!cells.includes('Event bus'), 'a bare --cells has no labels');
+    const labelled = arkitectCli(['drawio', 'analyze', FILE, '--page', '0', '--cells', '--labels'], cwd).trim().split('\n').map((line) => JSON.parse(line));
+    const labelOf = (id) => labelled.find((row) => row.id === id)?.label;
+    eq([labelOf('bus'), labelOf('orders'), labelOf('billing'), labelOf('shipping'), labelOf('analytics'), labelOf('crm')].join('|'),
+      'Event bus|Orders service|Billing service|Shipping service|Analytics|CRM sync', 'every label the answer names');
+    const edgeOf = (id) => labelled.find((row) => row.id === id);
+    eq([edgeOf('e3').src, edgeOf('e3').tgt, labelOf('e3-lbl'), edgeOf('e5').src, edgeOf('e5').tgt].join('>'), 'orders>bus>OrderPlaced>bus>shipping', 'edge ends and captions');
+    assert(!('label' in labelled.find((row) => row.id === 'banner')), 'the image cell has no label, and no style to print');
+    assert(arkitectCli(['drawio', 'analyze', FILE, '--page', '0', '--cells', '--labels'], cwd).length < 6144, 'the table stays small');
   }
 
   // excalidraw-edit-built-scene: the spec route passes; the scene as built does not.
@@ -3341,7 +3352,7 @@ test('a compact icon search answers in under 1KB and keeps every verdict (#117)'
 const styleHook = await import(pathToFileURL(join(ROOT, 'hooks', 'style-question.mjs')).href);
 test('the style-question hook speaks only for a prompt about a diagram\'s style, and never fails one (#265)', () => {
   const hooks = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8')).hooks;
-  eq(Object.keys(hooks).join(), 'PreToolUse,UserPromptSubmit,Stop', 'three events');
+  eq(Object.keys(hooks).join(), 'PreToolUse,SessionStart,UserPromptSubmit,Stop', 'four events');
   for (const event of [hooks.UserPromptSubmit, hooks.Stop]) {
     eq(event[0].hooks[0].command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/style-question.mjs"', 'runs the script from the plugin');
   }
@@ -3698,7 +3709,7 @@ test('a whole Read of a diagram is refused until it is analyzed, and always when
 
     ran('ls');
     const first = read(small);
-    assert(/analyze checkout\.drawio before reading it/.test(first ?? '') && first.includes('analyze-drawio.mjs') && first.includes('--page 0 --cells'),
+    assert(/analyze checkout\.drawio before reading it/.test(first ?? '') && first.includes('analyze-drawio.mjs') && first.includes('--page 0 --cells --labels'),
       `names the analyzer the eval grades: ${first}`);
     ran(`node skills/arkitect-drawio/scripts/analyze-drawio.mjs ${small} --page 0 --cells`);
     eq(read(small), null, 'a small file, once analyzed');
@@ -3710,6 +3721,11 @@ test('a whole Read of a diagram is refused until it is analyzed, and always when
     ran(`npx arkitect excalidraw analyze ${large} --cells`);
     const big = read(large);
     assert(/big\.excalidraw is \d+ KB/.test(big ?? '') && big.includes('analyze-excalidraw.mjs') && !big.includes('--page'), `large: ${big}`);
+    assert(!big.includes('--labels') && /cat and grep print the artwork/.test(big), 'a scene has no labels flag, and grep is named too');
+    writeFileSync(join(dir, 'wide.drawio'), `<mxfile>${'x'.repeat(LARGE)}</mxfile>`);
+    const wide = read(join(dir, 'wide.drawio'));
+    assert(/ids and geometry, edges and labels instead; cat and grep print the artwork/.test(wide ?? '') && wide.includes('--cells --labels'),
+      `a Draw.io file is sent to the labels: ${wide}`);
     eq(read(large, { offset: 1, limit: 40 }), null, 'a line range passes');
     for (const pass of [notes, join(dir, 'missing.drawio')]) eq(read(pass), null, pass);
     eq(refusalFor({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: { file_path: large } }), null, 'only Read');
@@ -4160,6 +4176,90 @@ test('a prompt naming a diagram file or spec is told which skill to load; any ot
     JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Draw our AWS pipeline' })]) {
     const quiet = run(input);
     eq([quiet.status, quiet.stdout].join('|'), '0|', `silent and exit 0 on ${JSON.stringify(input)}`);
+  }
+});
+
+// A later turn names no file and asks for no new diagram ("The payment flow
+// only, on AWS, as it runs today"), so the prompt alone routes nothing. After
+// a resume, Haiku loaded no skill in 3 runs of 3 (#423). The transcript says
+// the session already worked on a diagram.
+test('a later turn of a diagram task is told which skill to load, once, from the transcript (#423)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arkitect-follow-'));
+  try {
+    const asked = readFileSync(join(ROOT, 'evals', 'drawio', 'interview-continues', 'case.yaml'), 'utf8')
+      .replace(/\r\n/g, '\n').match(/prompt: \|\n([\s\S]*?)\n\n/)[1];
+    eq(routeHook.routeFor(asked), null, 'the prompt alone routes nothing');
+    const user = (text) => JSON.stringify({ type: 'user', message: { role: 'user', content: text } });
+    const say = (text) => JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] } });
+    const tool = (name, input) => JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 't', name, input }] } });
+    const boundary = JSON.stringify({ type: 'system', subtype: 'compact_boundary', content: 'Conversation compacted' });
+    const hookLine = (text) => JSON.stringify({ attachment: { type: 'hook_success', hookEvent: 'UserPromptSubmit', content: text } });
+    const write = (name, lines) => { const p = join(dir, name); writeFileSync(p, `${lines.join('\n')}\n`); return p; };
+    const ask = (transcript, prompt = asked) => routeHook.respond({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path: transcript, cwd: dir });
+    const both = /load the arkitect-drawio or arkitect-excalidraw skill/;
+    const drawio = /load the arkitect-drawio skill/;
+
+    // The history the eval resumes: a request for a diagram and the first question, no skill.
+    const said = ask(join(ROOT, 'evals', 'drawio', 'interview-continues', 'history.jsonl'));
+    assert(both.test(said ?? '') && /review board/.test(said), `the resumed history: ${said}`);
+    assert(said.startsWith(routeHook.FOLLOW_UP) && /interview, icon and report rules/.test(said), 'and says what for');
+
+    const request = "I'd like an architecture diagram of our platform for the review board";
+    const loaded = tool('Skill', { skill: 'arkitect:arkitect-drawio' });
+    eq(ask(write('none.jsonl', [user('Fix the bug in parser.json'), say('Done.')])), null, 'a session with no diagram task');
+    eq(ask(write('missing.jsonl', [])), null, 'an empty transcript');
+    eq(ask(join(dir, 'nowhere.jsonl')), null, 'no transcript');
+    eq(routeHook.respond({ hook_event_name: 'UserPromptSubmit', prompt: asked }), null, 'a Claude Code that sends none');
+    eq(ask(write('loaded.jsonl', [user(request), loaded, say('Which cloud?')])), null, 'the skill is already loaded');
+    assert(/load the arkitect-drawio skill/.test(ask(write('built.jsonl', [user('x'),
+      tool('Bash', { command: 'node bin/arkitect.mjs drawio build a.spec.json --out a.drawio' })])) ?? ''),
+      'a build without the skill still counts as diagram work, and names its engine');
+
+    // After a compaction the skill's text is gone, so a load before it no longer counts.
+    const after = write('compacted.jsonl', [user(request), loaded, say('Which cloud?'), boundary, user('This session is being continued ...')]);
+    assert(drawio.test(ask(after) ?? ''), 'told again after a compaction, naming the engine it used');
+    // ...but only once per stretch: its own line, recorded after the boundary, silences it.
+    const told = write('told.jsonl', [user(request), loaded, boundary, hookLine(ask(after)), say('Which cloud?')]);
+    eq(ask(told), null, 'not told twice');
+    eq(ask(write('re-loaded.jsonl', [user(request), boundary, loaded])), null, 'loaded after the compaction');
+
+    // The engine the session named, when it named one.
+    const one = ask(write('one.jsonl', [user('Sketch the system design in Excalidraw for the README'), say('Which parts?')]));
+    assert(/load the arkitect-excalidraw skill/.test(one ?? "") && !/arkitect-drawio/.test(one), `one engine named: ${one}`);
+
+    // A prompt that routes by itself, or is a style question or command, keeps its own line.
+    assert(/names a diagram file/.test(ask(after, 'Edit a.drawio') ?? ''), 'a file named routes by itself');
+    eq(ask(after, '/learn-drawio-style docs/a.drawio'), null, 'a learning command');
+    eq(ask(after, 'Do you remember my diagram style?'), null, 'a style question');
+
+    // A resumed or compacted session says so before its first prompt. `claude --resume ./history.jsonl`
+    // keeps the history out of the transcript until the run ends (measured on 2.1.302 and 2.1.337), so
+    // a session that cannot be read gets a conditional line, and one that can be read only when it
+    // worked on a diagram.
+    const start = (source, transcript) => routeHook.respond({ hook_event_name: 'SessionStart', source, transcript_path: transcript, cwd: dir });
+    const start302 = start('resume', join(dir, 'nowhere.jsonl'));
+    assert(start302.startsWith(`${routeHook.MARK} picks up an earlier conversation. If it was a diagram task`) && both.test(start302),
+      `a transcript that is not there: ${start302}`);
+    assert(both.test(start('resume', write('bare.jsonl', [JSON.stringify({ type: 'queue-operation' })])) ?? ''), 'a transcript with no conversation in it yet');
+    assert(/already worked on a diagram\. If it was a diagram task/.test(start('resume', join(ROOT, 'evals', 'drawio', 'interview-continues', 'history.jsonl')) ?? ''), 'a history that asked for one');
+    eq(start('resume', write('none.jsonl', [user('Fix the bug in parser.json'), say('Done.')])), null, 'a resumed session with no diagram task');
+    eq(start('resume', write('loaded.jsonl', [user(request), loaded, say('Which cloud?')])), null, 'resumed with the skill in its context');
+    assert(drawio.test(start('compact', write('loaded.jsonl', [user(request), loaded, say('Which cloud?')])) ?? ''), 'compacted: the skill\'s text is gone, whatever loaded before');
+    eq(start('compact', write('none.jsonl', [user('Fix the bug in parser.json'), say('Done.')])), null, 'compacted with no diagram task');
+    eq(start('resume', told), null, 'resumed after the line was already said');
+    for (const source of ['startup', 'clear', undefined]) eq(start(source, after), null, `${source}: not a resume`);
+    const hooks = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8')).hooks.SessionStart;
+    eq(JSON.stringify(hooks), JSON.stringify([{ matcher: 'resume|compact', hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/build-route.mjs"' }] }]), 'only a resume or a compaction');
+
+    // Printed for Claude Code to add, and never a failure.
+    const run = (input) => spawnSync(process.execPath, [join(ROOT, 'hooks', 'build-route.mjs')], { input, encoding: 'utf8' });
+    assert(both.test(run(JSON.stringify({ hook_event_name: 'SessionStart', source: 'resume', transcript_path: join(dir, 'nowhere.jsonl') })).stdout), 'a resume, printed');
+    const out = run(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: asked, transcript_path: after, cwd: dir }));
+    eq([out.status, drawio.test(out.stdout)].join('|'), '0|true', 'printed');
+    const bad = run(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: asked, transcript_path: dir }));
+    eq([bad.status, bad.stdout].join('|'), '0|', 'a transcript path that is a folder');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

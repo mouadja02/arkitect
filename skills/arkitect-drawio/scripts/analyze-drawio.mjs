@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Summarize .drawio files into compact JSON without ever emitting page XML or
-// raw labels. Handles compressed and uncompressed pages.
+// image data, and no label unless --find or --cells --labels asks for the plain
+// text of one. Handles compressed and uncompressed pages.
 //
 //   node analyze-drawio.mjs <file...> [--out summary.json]
 //   node analyze-drawio.mjs <file> --page 0 --cells       (per-cell geometry, one row each)
 //   node analyze-drawio.mjs <file> --page 0 --cells --all (every key, empty ones too)
+//   node analyze-drawio.mjs <file> --page 0 --cells --labels (each row also carries its label)
 //   node analyze-drawio.mjs <file> --page 0 --images      (embedded image inventory)
 //   node analyze-drawio.mjs <file> --find "Checkout API"  (the cells a label names)
 
@@ -18,7 +20,7 @@ import { outProblem, DIAGRAM_EXTS } from './lib/backups.mjs';
 import { refuseOtherEngine } from './lib/other-engine.mjs';
 
 const USAGE = 'usage: analyze-drawio.mjs <file...> [--out out.json]\n'
-  + '       analyze-drawio.mjs <file> [--page N] (--cells [--all] | --images | --find <label>)';
+  + '       analyze-drawio.mjs <file> [--page N] (--cells [--all] [--labels] | --images | --find <label>)';
 
 const COLOR_KEYS = ['fillColor', 'strokeColor', 'fontColor', 'gradientColor', 'labelBackgroundColor', 'swimlaneFillColor'];
 
@@ -251,6 +253,12 @@ export function plainLabel(value) {
     .replace(/\s+/g, ' ').trim();
 }
 
+// A label for a listing: plain text, cut where a long one would swell the table.
+export function shortLabel(value) {
+  const label = plainLabel(value);
+  return label.length > 120 ? `${label.slice(0, 117)}...` : label;
+}
+
 // The cells whose label contains `query`, case-blind, with the full id an edit
 // needs and enough geometry to tell two apart (#266). Opt-in: only the labels
 // asked for leave the file, never the page XML or an image.
@@ -264,7 +272,7 @@ export function findLabel(pages, query) {
       if (!label.toLowerCase().includes(q)) continue;
       out.push({
         page: index, pageName: name, id: c.id, parent: c.parent, kind: c.edge ? 'edge' : 'vertex',
-        label: label.length > 120 ? `${label.slice(0, 117)}...` : label,
+        label: shortLabel(c.value),
         x: c.geometry?.x ?? null, y: c.geometry?.y ?? null, w: c.geometry?.width ?? null, h: c.geometry?.height ?? null,
         ...(c.edge ? { src: c.source, tgt: c.target } : {}),
       });
@@ -287,10 +295,11 @@ function analyzeFile(path) {
 
 function main(argv) {
   const { options: opts, positionals: files } = parseCliOrExit(argv,
-    { values: { '--out': null, '--page': pageIndexArg, '--find': null }, switches: ['--cells', '--images', '--all'] }, USAGE);
+    { values: { '--out': null, '--page': pageIndexArg, '--find': null }, switches: ['--cells', '--images', '--all', '--labels'] }, USAGE);
   if (!files.length) exitUsage('expected at least one .drawio file', USAGE);
   refuseOtherEngine(files, 'drawio', 'analyze');
   if (opts.all && !opts.cells) exitUsage('--all goes with --cells', USAGE);
+  if (opts.labels && !opts.cells) exitUsage('--labels goes with --cells', USAGE);
   const outBad = opts.out && outProblem(opts.out, { inputs: files, refuse: DIAGRAM_EXTS });
   if (outBad) exitUsage(outBad, USAGE);
   if (opts.find !== undefined) {
@@ -333,11 +342,13 @@ function main(argv) {
       console.log(JSON.stringify([...seen.values()].map((e) => ({ ...e, sizes: [...e.sizes] })), null, 2));
       return;
     }
-    // Geometry table only: id/parent/size/shape, never labels.
+    // Geometry table: id/parent/size/shape, and a label only when asked for, as
+    // text: never a style, so never the artwork a cell's style holds (#523).
     const rows = cells
       .filter((c) => c.vertex || c.edge)
       .map((c) => ({
         id: c.id, parent: c.parent, kind: c.edge ? 'edge' : 'vertex',
+        ...(opts.labels ? { label: shortLabel(c.value) } : {}),
         shape: styleShape(c.style), hasImage: /(^|;)image=/.test(c.style),
         x: c.geometry?.x ?? null, y: c.geometry?.y ?? null,
         w: c.geometry?.width ?? null, h: c.geometry?.height ?? null,

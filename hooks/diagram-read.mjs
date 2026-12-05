@@ -8,6 +8,12 @@
 // file must have been analyzed in this session, and a large one is never read
 // whole. Either refusal names the analyze command to run. A Read with `limit`
 // (a line range) and every other file pass through untouched.
+//
+// The analyzer listed ids and edges but no labels, so asked which services feed
+// an event bus, agents went to grep for them, and a grep -o on a cell printed
+// the artwork its style holds: the whole-file payload, through the back door
+// (#523). A Draw.io file is analyzed with --labels, and the refusal says grep
+// and cat do what Read does.
 
 import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -27,7 +33,7 @@ export const ANALYZE = /analyze-(drawio|excalidraw)\.mjs|(\barkitect(@[\w.-]+|\.
 export function analyzeCommand(file) {
   const engine = /\.excalidraw$/i.test(file) ? 'excalidraw' : 'drawio';
   const script = join(ROOT, 'skills', `arkitect-${engine}`, 'scripts', `analyze-${engine}.mjs`);
-  return `node "${script}" "${file}"${engine === 'drawio' ? ' --page 0' : ''} --cells`;
+  return `node "${script}" "${file}"${engine === 'drawio' ? ' --page 0' : ''} --cells${engine === 'drawio' ? ' --labels' : ''}`;
 }
 
 // Whether a shell command in this session analyzed a file with this name.
@@ -58,8 +64,9 @@ export function refusalFor(input) {
   const run = analyzeCommand(file);
   if (size > LARGE) {
     return `Arkitect: ${basename(file)} is ${Math.round(size / 1024)} KB, and a whole Read of it would fill the context with `
-      + `embedded artwork. Run \`${run}\` for its geometry and ids instead, then make a targeted, backed-up edit; read a `
-      + 'line range with offset and limit only for the lines you edit.';
+      + `embedded artwork. Run \`${run}\` for its ids and geometry${/\.excalidraw$/i.test(file) ? '' : ', edges and labels'} `
+      + 'instead; cat and grep print the artwork as well, so never use them on it. Then make a targeted, backed-up '
+      + 'edit; read a line range with offset and limit only for the lines you edit.';
   }
   if (!analyzedIn(input.transcript_path, file)) {
     return `Arkitect: analyze ${basename(file)} before reading it. Run \`${run}\` first (references/editing.md); after `

@@ -37,7 +37,9 @@ Do not undo them.
 ## Workflow
 
 1. **Decide whether to ask** — see Interview first, below. Most requests are
-   drawn straight away, with the assumptions stated.
+   drawn straight away, with the assumptions stated. To ask: **one question**
+   and your recommended answer, then stop: no "also tell me", no preview of
+   the next questions.
 
 2. **Pick a pattern and state assumptions.** Choose the nearest, then print
    only its section, `node scripts/pattern.mjs N`:
@@ -149,9 +151,8 @@ A request that names its components and flows is drawn, not questioned — even
 with a product or a source left unnamed: pick the common choice, draw, and list
 it under Assumptions.
 
-A diagram is a claim about someone's system; a wrong claim drawn well gets
-believed. Ask **one question at a time**, each with your **recommended answer**
-and a one-line reason, in dependency order, feeding answers forward. **Never ask
+Ask **one question at a time**, each with your **recommended answer** and a
+one-line reason, in dependency order, feeding answers forward. **Never ask
 about styling** — that is this skill's job. Skip a branch the request already
 answers or that cannot change the drawing:
 

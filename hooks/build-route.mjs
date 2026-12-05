@@ -23,6 +23,13 @@
 // politely counts too: "I'd like", "would like", "could you do", "put
 // together", "show me". "A fix for the diagram" or "a diagram renderer" asks
 // for no diagram.
+//
+// A later turn of that task names no file and asks for no new diagram: "The
+// payment flow only, on AWS, as it runs today". After a resume, Haiku loaded no
+// skill in 3 runs of 3 and went looking for payment code (#423). The prompt
+// alone cannot tell, so the transcript does: a session that already worked on
+// a diagram, and has not loaded the skill since its last compaction, is told
+// once to load it. A live session that loaded it pays nothing.
 
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -40,6 +47,8 @@ const NOUN = /\b(diagrams?|flow ?charts?|architecture|topology|system design)\b/
 const ASK = /(\b(create|make|produce|generate|want|need|give me|add|draw|sketch|put together|show me|would like|(can|could|would) you do)|['’]d like)\b[^.?!\n]{0,40}?\b(a|an)\b(?:(?!\b(the|this|that|our|its|my|your)\b)[^.?!\n]){0,40}?\b(diagram|flow ?chart)\b(?!\s+(renderer|parser|editor|view|component|module|library|code|tests?|bugs?|types?|page|panel|widget|api)\b)/i;
 const OTHER = /\b(mermaid|plantuml|graphviz|d2|ascii|tikz|svg|png|jpe?g|lucid(chart)?|figma|visio|miro|canvas|matplotlib|plotly)\b|\.(mmd|puml|dot)\b/i;
 const NAMED = { drawio: /\bdraw\.?io\b|diagrams\.net/i, excalidraw: /\bexcalidraw\b/i };
+const BOTH = 'the arkitect-drawio or arkitect-excalidraw skill (AGENTS.md §1: for a client, a review board or AWS, Draw.io; '
+  + 'for a README, a sketch or system design, Excalidraw)';
 
 // A request for a new diagram, in a prompt that names no file (#371).
 const draws = (text) => (DRAW.test(text) && NOUN.test(text)) || ASK.test(text);
@@ -72,9 +81,7 @@ export function routeFor(prompt, cwd = process.cwd()) {
   const engines = [DRAWIO.test(text) && 'drawio', EXCALIDRAW.test(text) && 'excalidraw'].filter(Boolean);
   if (!engines.length && !text.match(SPEC) && asksForDiagram(text)) {
     const named = Object.keys(NAMED).filter((e) => NAMED[e].test(text));
-    const which = named.length === 1 ? `the arkitect-${named[0]} skill`
-      : 'the arkitect-drawio or arkitect-excalidraw skill (AGENTS.md §1: for a client, a review board or AWS, Draw.io; '
-        + 'for a README, a sketch or system design, Excalidraw)';
+    const which = named.length === 1 ? `the arkitect-${named[0]} skill` : BOTH;
     return `Arkitect: this prompt asks for a diagram. Load ${which} before you draw, and deliver the native file it `
       + 'builds and validates, never Mermaid or a hand-written SVG.';
   }
@@ -88,8 +95,99 @@ export function routeFor(prompt, cwd = process.cwd()) {
     + 'and validate with its scripts, never with a builder or checker of your own.';
 }
 
+// Every line this part says starts with MARK, so a transcript that holds it,
+// recorded after the last compaction, is a session already told.
+export const MARK = 'Arkitect: this session';
+export const FOLLOW_UP = `${MARK} already worked on a diagram.`;
+const SKILL_LOAD = /\barkitect-(drawio|excalidraw)\b/;
+const BUILD = /build-diagram\.mjs|\barkitect(\.mjs)?["']?\s+(drawio|draw\.io|excalidraw)\s+(build|spec|analyze)\b/i;
+const MAX_TRANSCRIPT = 64 * 1024 * 1024;
+
+const textOf = (message) => {
+  const c = message?.content;
+  return typeof c === 'string' ? c : Array.isArray(c) ? c.filter((p) => p?.type === 'text').map((p) => p.text).join('\n') : '';
+};
+
+// What the session did, from its transcript: whether it worked on a diagram
+// (a prompt this hook routes, a skill loaded, a build run), which engine it
+// named, whether the skill is in context since the last compaction, and
+// whether this hook already said so since.
+export function sessionOf(transcriptPath, cwd = process.cwd()) {
+  const seen = { used: false, loaded: false, told: false, known: false, engines: new Set() };
+  try {
+    if (statSync(transcriptPath).size > MAX_TRANSCRIPT) return seen;
+    for (const line of readFileSync(transcriptPath, 'utf8').split('\n')) {
+      if (line.includes(MARK)) seen.told = true;
+      if (line.includes('"role":"')) seen.known = true;
+      // The hook runs on every prompt of every project, and a transcript runs to
+      // megabytes of tool results: parse only the lines that can say something.
+      if (!(line.includes('compact_boundary') || (line.includes('"tool_use"') && (line.includes('rkitect') || line.includes('build-diagram')))
+        || (line.includes('"role":"user"') && !line.includes('"tool_result"')))) continue;
+      let e;
+      try { e = JSON.parse(line); } catch { continue; }
+      if (e?.subtype === 'compact_boundary') { seen.loaded = false; seen.told = false; continue; }
+      if (e?.isSidechain || e?.isMeta || e?.isCompactSummary) continue;
+      const message = e?.message;
+      if (e?.type === 'user' && message?.role === 'user') {
+        const text = textOf(message);
+        if (text && routeFor(text, cwd)) {
+          seen.used = true;
+          if (NAMED.drawio.test(text) || DRAWIO.test(text)) seen.engines.add('drawio');
+          if (NAMED.excalidraw.test(text) || EXCALIDRAW.test(text)) seen.engines.add('excalidraw');
+        }
+      }
+      for (const part of Array.isArray(message?.content) ? message.content : []) {
+        if (part?.type !== 'tool_use') continue;
+        const input = part.input ?? {};
+        const command = String(input.command ?? '');
+        const skill = part.name === 'Skill' ? String(input.skill ?? '').match(SKILL_LOAD)?.[1] : null;
+        if (skill) { seen.used = seen.loaded = true; seen.engines.add(skill); }
+        else if (BUILD.test(command)) {
+          seen.used = true;
+          seen.engines.add(/excalidraw/i.test(command) ? 'excalidraw' : 'drawio');
+        }
+      }
+    }
+  } catch { /* no transcript: not a session we know */ }
+  return seen;
+}
+
+export function followUpFor(prompt, transcriptPath, cwd = process.cwd()) {
+  const text = String(prompt ?? '');
+  if (!transcriptPath || !text.trim() || COMMAND.test(text) || ruleFor(text)) return null;
+  const seen = sessionOf(transcriptPath, cwd);
+  if (!seen.used || seen.loaded || seen.told) return null;
+  const engines = [...seen.engines];
+  const which = engines.length === 1 ? `the arkitect-${engines[0]} skill` : BOTH;
+  return `${FOLLOW_UP} If this prompt carries that task on (it answers a question, changes the diagram or picks the next `
+    + `step), load ${which} before you reply and follow its interview, icon and report rules. The user is the source of `
+    + 'the system, not the working directory.';
+}
+
+// A resumed or compacted session starts before its first prompt, and what it
+// resumed is the model's own context, so the line is conditional. `claude
+// --resume ./history.jsonl` keeps the history out of the transcript until the
+// run ends (2.1.302 and 2.1.337, measured), so a session that cannot be read
+// gets the conditional line too. A compaction drops the skill's text, so it
+// is told whether or not the skill loaded before it.
+export function resumeFor(input, cwd = process.cwd()) {
+  if (input.source !== 'resume' && input.source !== 'compact') return null;
+  const seen = sessionOf(input.transcript_path, cwd);
+  const known = seen.known && seen.used;
+  if (seen.known && (!seen.used || (input.source === 'resume' && (seen.loaded || seen.told)))) return null;
+  const engines = [...seen.engines];
+  const which = engines.length === 1 && known ? `the arkitect-${engines[0]} skill` : BOTH;
+  return `${known ? FOLLOW_UP : `${MARK} picks up an earlier conversation.`} If it was a diagram task (a request for `
+    + `a diagram, an interview about one, a .drawio or .excalidraw file) and you carry it on, load ${which} before `
+    + 'you reply and follow its interview, icon and report rules. The user is the source of the system, not the working '
+    + 'directory.';
+}
+
 export function respond(input) {
-  return input.hook_event_name === 'UserPromptSubmit' ? routeFor(input.prompt, input.cwd || process.cwd()) : null;
+  const cwd = input.cwd || process.cwd();
+  if (input.hook_event_name === 'SessionStart') return resumeFor(input, cwd);
+  if (input.hook_event_name !== 'UserPromptSubmit') return null;
+  return routeFor(input.prompt, cwd) ?? followUpFor(input.prompt, input.transcript_path, cwd);
 }
 
 async function main() {

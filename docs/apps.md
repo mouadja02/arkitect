@@ -121,7 +121,7 @@ route reads a summary first:
 
 ```bash
 arkitect drawio analyze diagram.drawio                     # pages, no XML
-arkitect drawio analyze diagram.drawio --page 0 --cells    # geometry, no labels
+arkitect drawio analyze diagram.drawio --page 0 --cells    # geometry, no labels; --labels adds each
 arkitect drawio analyze diagram.drawio --find "Checkout API"
 ```
 
