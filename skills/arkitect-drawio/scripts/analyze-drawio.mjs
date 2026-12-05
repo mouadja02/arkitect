@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Summarize .drawio files into compact JSON without ever emitting page XML or
-// raw labels. Handles compressed and uncompressed pages.
+// image data, and no label unless --find or --cells --labels asks for the plain
+// text of one. Handles compressed and uncompressed pages.
 //
 //   node analyze-drawio.mjs <file...> [--out summary.json]
 //   node analyze-drawio.mjs <file> --page 0 --cells       (per-cell geometry, one row each)

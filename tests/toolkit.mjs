@@ -3352,7 +3352,7 @@ test('a compact icon search answers in under 1KB and keeps every verdict (#117)'
 const styleHook = await import(pathToFileURL(join(ROOT, 'hooks', 'style-question.mjs')).href);
 test('the style-question hook speaks only for a prompt about a diagram\'s style, and never fails one (#265)', () => {
   const hooks = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8')).hooks;
-  eq(Object.keys(hooks).join(), 'PreToolUse,UserPromptSubmit,Stop', 'three events');
+  eq(Object.keys(hooks).join(), 'PreToolUse,SessionStart,UserPromptSubmit,Stop', 'four events');
   for (const event of [hooks.UserPromptSubmit, hooks.Stop]) {
     eq(event[0].hooks[0].command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/style-question.mjs"', 'runs the script from the plugin');
   }
@@ -4232,8 +4232,28 @@ test('a later turn of a diagram task is told which skill to load, once, from the
     eq(ask(after, '/learn-drawio-style docs/a.drawio'), null, 'a learning command');
     eq(ask(after, 'Do you remember my diagram style?'), null, 'a style question');
 
+    // A resumed or compacted session says so before its first prompt. `claude --resume ./history.jsonl`
+    // keeps the history out of the transcript until the run ends (measured on 2.1.302 and 2.1.337), so
+    // a session that cannot be read gets a conditional line, and one that can be read only when it
+    // worked on a diagram.
+    const start = (source, transcript) => routeHook.respond({ hook_event_name: 'SessionStart', source, transcript_path: transcript, cwd: dir });
+    const start302 = start('resume', join(dir, 'nowhere.jsonl'));
+    assert(start302.startsWith(`${routeHook.MARK} picks up an earlier conversation. If it was a diagram task`) && both.test(start302),
+      `a transcript that is not there: ${start302}`);
+    assert(both.test(start('resume', write('bare.jsonl', [JSON.stringify({ type: 'queue-operation' })])) ?? ''), 'a transcript with no conversation in it yet');
+    assert(/already worked on a diagram\. If it was a diagram task/.test(start('resume', join(ROOT, 'evals', 'drawio', 'interview-continues', 'history.jsonl')) ?? ''), 'a history that asked for one');
+    eq(start('resume', write('none.jsonl', [user('Fix the bug in parser.json'), say('Done.')])), null, 'a resumed session with no diagram task');
+    eq(start('resume', write('loaded.jsonl', [user(request), loaded, say('Which cloud?')])), null, 'resumed with the skill in its context');
+    assert(drawio.test(start('compact', write('loaded.jsonl', [user(request), loaded, say('Which cloud?')])) ?? ''), 'compacted: the skill\'s text is gone, whatever loaded before');
+    eq(start('compact', write('none.jsonl', [user('Fix the bug in parser.json'), say('Done.')])), null, 'compacted with no diagram task');
+    eq(start('resume', told), null, 'resumed after the line was already said');
+    for (const source of ['startup', 'clear', undefined]) eq(start(source, after), null, `${source}: not a resume`);
+    const hooks = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8')).hooks.SessionStart;
+    eq(JSON.stringify(hooks), JSON.stringify([{ matcher: 'resume|compact', hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/build-route.mjs"' }] }]), 'only a resume or a compaction');
+
     // Printed for Claude Code to add, and never a failure.
     const run = (input) => spawnSync(process.execPath, [join(ROOT, 'hooks', 'build-route.mjs')], { input, encoding: 'utf8' });
+    assert(both.test(run(JSON.stringify({ hook_event_name: 'SessionStart', source: 'resume', transcript_path: join(dir, 'nowhere.jsonl') })).stdout), 'a resume, printed');
     const out = run(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: asked, transcript_path: after, cwd: dir }));
     eq([out.status, drawio.test(out.stdout)].join('|'), '0|true', 'printed');
     const bad = run(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: asked, transcript_path: dir }));

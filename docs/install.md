@@ -73,7 +73,10 @@ The plugin also carries six hooks:
   that names no file but asks for a diagram ("draw ... architecture", "I want
   a diagram of ...", "I'd like an architecture diagram of ...") gets one
   sentence naming both skills and the engine rule; one asking for Mermaid,
-  PlantUML, SVG or another format gets nothing (#371, #416).
+  PlantUML, SVG or another format gets nothing (#371, #416). A later turn of
+  that task, which names no file, gets a line too when the session's
+  transcript shows diagram work and the skill is not in context: once per
+  stretch, and on a resume or a compaction before the first prompt (#423).
 - `hooks/report-check.mjs`: after a build, it sends a report back once when it
   is missing one of its headings, when no PNG was opened and its Render
   section describes a picture or doesn't say nothing saw it, or when it calls
@@ -82,7 +85,9 @@ The plugin also carries six hooks:
   sends back one linking the hosted editor (#340).
 - `hooks/diagram-read.mjs`: before a `Read` of a whole `.drawio`, `.dio` or
   `.excalidraw`, it refuses one the session has not analyzed, and one over
-  64 KB at all, naming the analyze command to run. A line range passes (#342).
+  64 KB at all, naming the analyze command to run, `--cells --labels` for a
+  Draw.io file so no one greps it for a label and prints its artwork (#523).
+  A line range passes (#342).
 - `hooks/install-write.mjs`: before a shell command, `Write` or `Edit`, it
   refuses one that would write inside the plugin, which the next update
   replaces: a `mkdir`, a redirect or an `--out` after a `cd` into a skill

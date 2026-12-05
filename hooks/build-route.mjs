@@ -95,9 +95,10 @@ export function routeFor(prompt, cwd = process.cwd()) {
     + 'and validate with its scripts, never with a builder or checker of your own.';
 }
 
-// Stated in the line itself, so a transcript that holds it, recorded after the
-// last compaction, is a session already told.
-export const FOLLOW_UP = 'Arkitect: this session already worked on a diagram.';
+// Every line this part says starts with MARK, so a transcript that holds it,
+// recorded after the last compaction, is a session already told.
+export const MARK = 'Arkitect: this session';
+export const FOLLOW_UP = `${MARK} already worked on a diagram.`;
 const SKILL_LOAD = /\barkitect-(drawio|excalidraw)\b/;
 const BUILD = /build-diagram\.mjs|\barkitect(\.mjs)?["']?\s+(drawio|draw\.io|excalidraw)\s+(build|spec|analyze)\b/i;
 const MAX_TRANSCRIPT = 64 * 1024 * 1024;
@@ -112,14 +113,15 @@ const textOf = (message) => {
 // named, whether the skill is in context since the last compaction, and
 // whether this hook already said so since.
 export function sessionOf(transcriptPath, cwd = process.cwd()) {
-  const seen = { used: false, loaded: false, told: false, engines: new Set() };
+  const seen = { used: false, loaded: false, told: false, known: false, engines: new Set() };
   try {
     if (statSync(transcriptPath).size > MAX_TRANSCRIPT) return seen;
     for (const line of readFileSync(transcriptPath, 'utf8').split('\n')) {
-      if (line.includes(FOLLOW_UP)) seen.told = true;
+      if (line.includes(MARK)) seen.told = true;
+      if (line.includes('"role":"')) seen.known = true;
       // The hook runs on every prompt of every project, and a transcript runs to
       // megabytes of tool results: parse only the lines that can say something.
-      if (!(line.includes('compact_boundary') || (line.includes('"tool_use"') && line.includes('rkitect'))
+      if (!(line.includes('compact_boundary') || (line.includes('"tool_use"') && (line.includes('rkitect') || line.includes('build-diagram')))
         || (line.includes('"role":"user"') && !line.includes('"tool_result"')))) continue;
       let e;
       try { e = JSON.parse(line); } catch { continue; }
@@ -162,9 +164,29 @@ export function followUpFor(prompt, transcriptPath, cwd = process.cwd()) {
     + 'the system, not the working directory.';
 }
 
+// A resumed or compacted session starts before its first prompt, and what it
+// resumed is the model's own context, so the line is conditional. `claude
+// --resume ./history.jsonl` keeps the history out of the transcript until the
+// run ends (2.1.302 and 2.1.337, measured), so a session that cannot be read
+// gets the conditional line too. A compaction drops the skill's text, so it
+// is told whether or not the skill loaded before it.
+export function resumeFor(input, cwd = process.cwd()) {
+  if (input.source !== 'resume' && input.source !== 'compact') return null;
+  const seen = sessionOf(input.transcript_path, cwd);
+  const known = seen.known && seen.used;
+  if (seen.known && (!seen.used || (input.source === 'resume' && (seen.loaded || seen.told)))) return null;
+  const engines = [...seen.engines];
+  const which = engines.length === 1 && known ? `the arkitect-${engines[0]} skill` : BOTH;
+  return `${known ? FOLLOW_UP : `${MARK} picks up an earlier conversation.`} If it was a diagram task (a request for `
+    + `a diagram, an interview about one, a .drawio or .excalidraw file) and you carry it on, load ${which} before `
+    + 'you reply and follow its interview, icon and report rules. The user is the source of the system, not the working '
+    + 'directory.';
+}
+
 export function respond(input) {
-  if (input.hook_event_name !== 'UserPromptSubmit') return null;
   const cwd = input.cwd || process.cwd();
+  if (input.hook_event_name === 'SessionStart') return resumeFor(input, cwd);
+  if (input.hook_event_name !== 'UserPromptSubmit') return null;
   return routeFor(input.prompt, cwd) ?? followUpFor(input.prompt, input.transcript_path, cwd);
 }
 
