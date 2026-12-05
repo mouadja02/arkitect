@@ -110,7 +110,8 @@ architecture", "for the client", "AWS" → Draw.io. "system design", "quick",
    with `node bin/arkitect.mjs report --draft <diagram> --spec <spec>`, which
    fills File, Icons and Validation; add each defect seen and left, by page.
    Save it, run `node bin/arkitect.mjs report <file>` (`--png-viewed` once you
-   looked) and fix what it names.
+   looked) and fix what it names. Your final reply carries the whole report, not
+   only the saved file.
 
 ## 3. Commands
 

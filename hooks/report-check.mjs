@@ -312,6 +312,13 @@ export function namesABuiltFile(reply, outs) {
       : new RegExp(`(^|[^\\w.-])${escape(out)}${END}`, 'i').test(text)));
 }
 
+// The reply is what the person reads, so the reply is what is checked, and the
+// message says so: "write the whole report again" was taken for "rewrite the
+// saved file", and the reply that followed was a summary pointing at it (#517).
+// A reply that links a saved report which passes `arkitect report` is not taken
+// in its place: the person is left holding a pointer, and the hook would be
+// opening whatever path a reply names. It still blocks once, as a second block
+// on `stop_hook_active` could loop.
 export function respond(input) {
   if (input.hook_event_name !== 'Stop' || input.stop_hook_active) return null;
   const reply = input.last_assistant_message ?? lastReply(input.transcript_path);
@@ -320,7 +327,7 @@ export function respond(input) {
   if (!session.built || !namesABuiltFile(reply, session.outs)) return null;
   const found = problems(reply, session);
   if (!found.length) return null;
-  return JSON.stringify({ decision: 'block', reason: `Arkitect: ${found.join('; and ')}. Write the whole report again.` });
+  return JSON.stringify({ decision: 'block', reason: `Arkitect: ${found.join('; and ')}. Put the whole report in your reply, under every heading, not only in a saved file.` });
 }
 
 async function main() {

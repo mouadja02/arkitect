@@ -123,7 +123,8 @@ Do not undo them.
 8. **Open it in the real app** when the user wants to, and before claiming it
    looks right in Excalidraw itself: `references/rendering.md`.
 
-9. **Report.** Write all seven headings out first, in order, then fill them in.
+9. **Report.** Your final reply holds the whole report, not a pointer to a saved
+   file. Write all seven headings out first, in order, then fill them in.
    Each one appears even where it is a single line:
 
    **File** · **Engine** · **Assumptions** · **Icons** · **Validation** · **Render** · **Deviations**
