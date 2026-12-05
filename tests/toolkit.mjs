@@ -1482,6 +1482,8 @@ test('the edit case recognises every accurate report wording it has failed (#368
     // #518: the run that embedded the mark in a file of plain boxes and never said it matched.
     'The file\'s other boxes are plain rounded rectangles, so I kept the new component as a plain-style addition only where the file\'s conventions required it. The Redis mark is embedded, not linked.',
     'I drew Redis with its icon rather than a plain box.',
+    // A hedge from a run that edited nothing: "to match" alone is not a claim of what was done.
+    'If the file is a plain-box diagram, the Redis box will also be plain, to match.',
   ]) assert(!matched.test(reply), `passes a report that never says it matched the file: ${reply}`);
 });
 
