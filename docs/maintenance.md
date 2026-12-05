@@ -79,8 +79,8 @@ or under 12,000 bytes (#113), and `tests/toolkit.mjs` measures it:
 
 | skill | `SKILL.md` | largest pattern section | total |
 |---|---|---|---|
-| `arkitect-drawio` | 11,089 | 735 | 11,824 |
-| `arkitect-excalidraw` | 11,035 | 882 | 11,917 |
+| `arkitect-drawio` | 11,145 | 735 | 11,880 |
+| `arkitect-excalidraw` | 11,091 | 882 | 11,973 |
 
 The worked example an agent copies comes on top. A rule that holds on every
 drawing stays in `SKILL.md`; a rule for one situation moves beside it.

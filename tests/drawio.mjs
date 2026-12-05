@@ -4154,6 +4154,17 @@ test('analyze --cells prints one compact row per cell, every key only with --all
   const bare = drawioCli('analyze', ARGS_STARTER, '--all');
   eq(bare.status, 2, 'and needs --cells');
   assert(/--all goes with --cells/.test(stderrLine(bare)), stderrLine(bare));
+  // --labels adds the plain label to a row, for the questions the geometry cannot answer (#523).
+  const labelled = drawioCli('analyze', '--page', '0', ARGS_STARTER, '--cells', '--labels');
+  eq(labelled.status, 0, stderrLine(labelled));
+  const withLabels = labelled.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  eq(withLabels.map((r) => r.id).join(), rows.map((r) => r.id).join(), 'the same rows');
+  eq(withLabels.filter((r) => r.label).length, rows.filter((r) => r.labelWords).length, 'a label wherever the cell has words');
+  assert(withLabels.every((r) => !r.label || (!/[<>]/.test(r.label) && r.label.length <= 120)), 'plain text, cut at 120');
+  assert(rows.every((r) => !('label' in r)), 'and without the flag, none');
+  const lonely = drawioCli('analyze', ARGS_STARTER, '--labels');
+  eq(lonely.status, 2, '--labels needs --cells');
+  assert(/--labels goes with --cells/.test(stderrLine(lonely)), stderrLine(lonely));
 });
 
 test('analyze --page is checked the same way, and a missing page exits 1 instead of crashing (#37)', () => {
@@ -4169,7 +4180,7 @@ test('analyze --page is checked the same way, and a missing page exits 1 instead
     [[ARGS_STARTER, '--page', 'abc', '--cells'], /--page must be a non-negative integer/],
     [[ARGS_STARTER, '--page', '0'], /--page selects the page for --cells or --images/],
     [[ARGS_STARTER, ARGS_STARTER, '--cells'], /--cells and --images read one file/],
-    [[ARGS_STARTER, '--labels', 'none'], /unknown option --labels/],
+    [[ARGS_STARTER, '--bogus', 'none'], /unknown option --bogus/],
   ]) {
     const r = drawioCli('analyze', ...args);
     eq(r.status, 2, `${args.slice(1).join(' ')}: usage status`);

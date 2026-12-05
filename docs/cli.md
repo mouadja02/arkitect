@@ -58,7 +58,7 @@ arkitect drawio build --print-style                    # source, overrides, each
 arkitect drawio build --print-style --verbose          # every token and kind, in full
 arkitect drawio validate docs/arch.drawio              # --page N, --strict, --json
 arkitect drawio render docs/arch.drawio --all --out-dir .analysis/renders
-arkitect drawio analyze docs/arch.drawio --page 0 --cells   # a row per cell; --all, every key
+arkitect drawio analyze docs/arch.drawio --page 0 --cells   # a row per cell; --all, every key; --labels, each label
 arkitect drawio analyze docs/arch.drawio --find "Checkout API"
 arkitect drawio backup docs/arch.drawio                # before an edit the builder doesn't make
 arkitect drawio spec docs/arch.drawio > edit.json      # the spec it was built from

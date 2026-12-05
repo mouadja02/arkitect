@@ -30,13 +30,19 @@ blows the context.
   `get_page`/`set_page` are only safe when the page is small.
 - For anything large, work page-scoped with the local scripts (pages are 0-based):
   ```bash
-  node scripts/analyze-drawio.mjs "<file>" --page 0 --cells   # geometry table, no labels
+  node scripts/analyze-drawio.mjs "<file>" --page 0 --cells --labels  # ids, edges, labels, geometry
   node scripts/analyze-drawio.mjs "<file>" --page 0 --images  # embedded image inventory
   node scripts/analyze-drawio.mjs "<file>" --find "Checkout API"  # the cell a name belongs to
   ```
-  When the request names a component, `--find` gives its full id, page and
-  geometry; never guess an id from `--cells`. Then make a targeted edit and
-  re-validate with `validate-drawio.mjs --page N`.
+  `--cells --labels` answers "what connects to what": each row has its label,
+  and an edge its `src` and `tgt`; an edge's own caption is the row under it.
+  A bare `--cells` has no labels. When the request names a component, `--find`
+  gives its full id, page and geometry; never guess an id from `--cells`. Then
+  make a targeted edit and re-validate with `validate-drawio.mjs --page N`.
+- `cat`, `head`, `sed` and `grep` on the file are a whole Read by another name:
+  an image cell's label is empty and its `style` is the artwork, so `grep -o`
+  on a cell prints it, and cutting the line afterwards is too late. Get a
+  label from `--labels` or `--find`, never from the file.
 - Never call `open_drawio_xml`, `open_drawio_csv` or `open_drawio_mermaid` on
   anything derived from the user's diagrams — those open the hosted editor and
   would send private architecture off the machine.

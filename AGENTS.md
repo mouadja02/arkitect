@@ -193,11 +193,11 @@ wrong logo is a lie that survives into someone's slide deck.
 
 ## 5. Editing an existing diagram
 
-Never read a whole diagram into context. Both formats embed images as base64 and
-run to megabytes; one file can blow your entire window.
+Never read, cat or grep a whole diagram into context. Both formats embed images
+as base64 and run to megabytes; one file can blow your entire window.
 
 ```bash
-node bin/arkitect.mjs drawio analyze <file> --page 0 --cells     # geometry, no labels
+node bin/arkitect.mjs drawio analyze <file> --page 0 --cells --labels  # ids, edges, labels
 node bin/arkitect.mjs excalidraw analyze <file> --cells
 node bin/arkitect.mjs drawio backup <file>                       # before the first write
 ```
