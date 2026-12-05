@@ -60,7 +60,10 @@ side is missing.
 ## Match the scene, not the guide
 
 If the existing diagram uses `roughness: 0` and sharp corners, so does your
-addition. Say in the report that you followed the file rather than the guide.
+addition. Icons too: a scene of plain shapes stays plain, and a new product is
+a plain shape even when it has a bundled mark. Offer the icon in the report as
+a note, never in the scene. Say in the report that you followed the file rather
+than the guide.
 
 ## Hand-written JSON
 

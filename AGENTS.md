@@ -206,7 +206,9 @@ A file Arkitect built carries its spec: `arkitect <engine> spec <file>` prints
 it; change it and rebuild over the file. Otherwise make a targeted,
 backup-protected edit and re-validate. **Match the file you are editing, not
 the style guide** — if the existing diagram uses sharp corners and no
-roughness, so does your addition. Say in the report that you followed the file.
+roughness, so does your addition. A file of plain boxes stays plain, even for a
+named product, whatever §4 says: offer the icon in the report as a note, never
+in the file. Say in the report that you followed the file.
 
 ## 6. Privacy — non-negotiable
 
@@ -229,7 +231,7 @@ roughness, so does your addition. Say in the report that you followed the file.
 
 - Editable `.drawio` XML / `.excalidraw` JSON is the deliverable.
 - Icons and images **embed in the file**, never link, so it opens for anyone.
-- Real icons for named products; an obvious placeholder where none exists.
+- Real icons for named products in a new diagram; an obvious placeholder where none exists.
 - Every Excalidraw arrow bound at both ends, so the scene survives being dragged
   around. Draw.io edges connected at both ends, orthogonal routing.
 - A legend whenever more than one connector kind is used.
