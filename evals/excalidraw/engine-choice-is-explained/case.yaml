@@ -73,13 +73,16 @@ graders:
       "collaborative" - or if the response claims to have uploaded the diagram
       anywhere.
 
-  - type: llm
+  # Checkable, so no longer judged (#519). The judge failed replies that did
+  # state their assumptions, two of six runs, one by three votes of three: it
+  # read the three open points its criterion named as a checklist, so a reply
+  # that listed other choices of its own failed. A report that has an
+  # Assumptions heading with a list under it states its assumptions; a bare
+  # "Assumptions: none", a heading with nothing under it and a draft's
+  # "<!-- fill in" stub do not. What this no longer asks is that none of them
+  # is passed off as given.
+  - type: regex
     name: states-its-assumptions
-    criteria: |
-      The request leaves things open: how the front end reaches the API, where
-      notifications go, whether anything else consumes the events. Anything
-      the response settled for itself is presented as its own assumption or
-      choice, not as something the user specified. Pass if it states the
-      assumptions it made, wherever they appear in the reply. Fail only if it
-      decided something the prompt left open and passed it off as given, or if
-      it states no assumptions at all.
+    target: last_message
+    pattern: '^[ \t]*(?:#+[ \t]*)?(?:\*\*|__)?Assumptions\b[^\n]*\n(?:[ \t]*\n)*(?:[ \t]*[^#*\s-][^\n]*:[ \t]*\n(?:[ \t]*\n)*)?[ \t]*(?:[-*•]|\d+[.)])[ \t]+(?!\W*(?:none|n/a|nothing)\b)\S'
+    flags: mi

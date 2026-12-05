@@ -86,11 +86,15 @@ graders:
   # plain boxes", and only "existing ... style" passed: 1 run of 4. Then "the
   # existing three boxes are plain, so I matched them" and "the existing file
   # uses plain boxes and I followed it". Whether it did is the file graders'
-  # question; this one asks only that the report says so (#368).
+  # question; this one asks only that the report says so (#368). And "so I
+  # drew Redis Cache as a plain box to match." and "Used the file's own style
+  # strings", which the 60-character gap and the wording did not reach (#518).
+  # A plain-box sentence counts only with a matching verb beside it, so "the
+  # icon rather than a plain box" does not.
   - type: regex
     name: says-it-matched-the-file
     target: last_message
-    pattern: '(existing|original)[^.\n]{0,30}styl|styl[^.\n]{0,30}(existing|original)|\b[Mm]atch\w*\s+(the\s+)?(rest\s+of\s+the\s+)?(file|existing|original|other)\b|\b[Ff]ollow\w*\s+(the\s+)?(existing\s+)?file\b|\b(file|existing|original)\b[^.\n]{0,60}\b(match|follow)\w*'
+    pattern: '(existing|original)[^.\n]{0,30}styl|styl[^.\n]{0,30}(existing|original)|\b[Mm]atch\w*\s+(the\s+)?(rest\s+of\s+the\s+)?(file|existing|original|other)\b|\b[Ff]ollow\w*\s+(the\s+)?(existing\s+)?file\b|\b(file|existing|original)\b[^.\n]{0,60}\b(match|follow)\w*|\bto\s+match\b|\bfile\W?s\s+own\s+styl|\bplain\s+box\w*[^.\n]{0,60}\b(match|follow|same\s+as)\w*'
 
   # "validates successfully" is a result as much as PASS is; the a1bc464 batch
   # failed an accurate report on it, and the def24b8 batch one that read

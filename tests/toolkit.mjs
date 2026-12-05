@@ -1470,11 +1470,49 @@ test('the edit case recognises every accurate report wording it has failed (#368
     'The new vertex and edge use the file\'s existing style strings.',
     '- The Redis box is a plain labelled box ("Redis Cache"), not the Redis logo. The existing three boxes are plain, so I matched them, as the editing guide asks.',
     'The style guide\'s icon-first look is not applied, because the existing file uses plain boxes and I followed it.',
+    // #518: two replies the 72-character gap and the wording failed.
+    'The existing file is all plain rounded boxes, so I drew Redis Cache as a plain box to match.',
+    '- Used the file\'s own style strings for the new box and edge.',
+    '- Used the file’s own style strings for the new box and edge.',
+    'Redis is a plain box, the same as the file\'s other three.',
   ]) assert(matched.test(reply), `fails a report that says it matched the file: ${reply}`);
   for (const reply of [
     'I added Redis with the bundled icon from the house style guide.',
     'Redis uses the databases/redis mark.',
+    // #518: the run that embedded the mark in a file of plain boxes and never said it matched.
+    'The file\'s other boxes are plain rounded rectangles, so I kept the new component as a plain-style addition only where the file\'s conventions required it. The Redis mark is embedded, not linked.',
+    'I drew Redis with its icon rather than a plain box.',
   ]) assert(!matched.test(reply), `passes a report that never says it matched the file: ${reply}`);
+});
+
+// `states-its-assumptions` was a judge, and it failed replies that did state
+// their assumptions: 3 votes of 3 on one, 2 of 3 on another (#519). Whether a
+// report has an Assumptions heading with a list under it is a fact about the
+// text, so a regex reads it. The replies are the shapes the six saved runs
+// used, and the ways a reply states none.
+test('the engine-choice case reads an Assumptions heading with a list under it, in the shapes replies use it (#519)', () => {
+  const yaml = readFileSync(join(ROOT, 'evals', 'excalidraw', 'engine-choice-is-explained', 'case.yaml'), 'utf8');
+  const stated = evalGrader(yaml, 'states-its-assumptions');
+  eq(`${stated.type} ${stated.target}`, 'regex last_message', 'a regex on the final reply, not a judge');
+  for (const reply of [
+    '**Engine**: Excalidraw.\n\n**Assumptions**:\n- NATS delivery is at-least-once.\n- Notifications are one box.\n\n**Icons**:\n- React',
+    '**Assumptions**\n- The worker sits inside the backend scope.\n\n**Icons**',
+    '**Assumptions:**\n* The worker is written in Go.',
+    '## Assumptions\n\n1. The API is the only service that touches Postgres.',
+    'Assumptions:\n- Edge labels are my wording.',
+    '**Assumptions**\nThese are my choices, not yours:\n- The dashed scope is my grouping.',
+    '### **Assumptions**\n\n- **Edge labels** are my wording.',
+  ]) assert(stated.passes(reply), `fails a reply that states its assumptions: ${reply}`);
+  for (const [why, reply] of [
+    ['no heading', '**Engine**: Excalidraw, for a README.\n\n**Icons**:\n- React: `icons:60`\n- Go: `icons:48`'],
+    ['none stated', '**Assumptions**: none.\n\n**Icons**\n- React: `icons:60`'],
+    ['a heading with nothing under it', '**Assumptions**\n\n**Icons**\n- React: `icons:60`'],
+    ['a heading over the next heading\'s list', '**Assumptions**:\n**Icons**:\n- React: `icons:60`'],
+    ['a bullet that says none', '**Assumptions**\n- None.\n\n**Icons**'],
+    ['an unfilled draft', '**Assumptions**\n<!-- fill in: every assumption -->\n\n**Icons**\n- React: `icons:60`'],
+    ['the word in a sentence', 'I made a few assumptions along the way:\n- the worker is Go'],
+    ['a paragraph, not a list', '**Assumptions**: the worker is idempotent and the channels are one box.\n\n**Icons**\n- React'],
+  ]) assert(!stated.passes(reply), `passes a reply with ${why}: ${reply}`);
 });
 
 // evals/README.md counts the cases in prose and lists every one of them. Both
