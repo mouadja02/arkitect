@@ -26,7 +26,7 @@ import { dirname } from 'node:path';
 import {
   emptyScene, writeScene, backupExisting, pruneBackups, DEFAULT_KEEP_BACKUPS, reindex,
   rectangle, ellipse, diamond, line, arrow, text, frame, image as imageEl,
-  bindLabel, bindArrow, canBind, cloneElements, fillMark, bbox, elementBox, translate, scaleElements,
+  bindLabel, bindArrow, canBind, cloneElements, fillMark, isHatched, HATCH_IS_DRAWING, bbox, elementBox, translate, scaleElements,
   addFile, newId, newSeed, measureText, wrapText,
   PALETTE, CANVAS_BG, FONT, FONT_FAMILY, STROKE_WIDTH, ROUGHNESS, ROUND, EDGE_POINT,
   normalizeName, parseCliOrExit, exitUsage, readProblem, withSeed, parseSeed, SPEC_KEY, sceneInImage,
@@ -767,6 +767,21 @@ export function changedElements(oldText) {
   }
   return [...changed.values()];
 }
+// Library icons the replaced scene drew hatched that this build draws solid
+// though their node names no fillStyle, as one note with the fill that keeps
+// them: a rebuild does not follow the file by itself (#527). Null when none.
+function flattenedNote(out, oldText, scene, spec, icons) {
+  const nodeOf = (el) => String(el.customData?.arkitect?.node);
+  const hatched = (elements) => elements.filter((el) => el && typeof el === 'object' && !el.isDeleted && isHatched(el));
+  const was = new Map(hatched(JSON.parse(oldText).elements ?? []).map((el) => [nodeOf(el), el.fillStyle]));
+  const still = new Set(hatched(scene.elements).map(nodeOf));
+  const asked = new Set((spec.nodes ?? []).filter((n) => n.fillStyle != null).map((n) => String(n.id)));
+  const lost = icons.filter((i) => i.kind !== 'embedded').map((i) => String(i.node))
+    .filter((id) => was.has(id) && !still.has(id) && !asked.has(id));
+  if (!lost.length) return null;
+  const named = lost.slice(0, 5).map((id) => `"${id}"`).join(', ') + (lost.length > 5 ? ` and ${lost.length - 5} more` : '');
+  return `${out} drew library icons hatched that this build draws solid: ${named}. To keep that look, put "fillStyle": "${was.get(lost[0])}" on each icon node, new ones too, and rebuild`;
+}
 // What a scene is, for telling whether a README picture holds this one (#480): the spec it
 // carries and what each live element looks like, in any order and whatever its id or stroke
 // seed, which an unseeded rebuild draws anew while drawing the same diagram.
@@ -972,7 +987,8 @@ function assemble(spec, style) {
           const bb = elementBox(best);
           return b.width * b.height > bb.width * bb.height ? el : best;
         }, clone[0]);
-        const mark = fillMark(clone, look.fillStyle);
+        const asDrawn = n.fillStyle == null && look.fillStyle === 'solid' && HATCH_IS_DRAWING.has(resolved.source);
+        const mark = asDrawn ? { elements: clone, hatched: 0 } : fillMark(clone, look.fillStyle);
         produced.push(...mark.elements);
         restyled = mark.hatched > 0;
         report.icons.push({ node: n.id, ref: resolved.source, kind: resolved.kind, elements: clone.length });
@@ -1793,17 +1809,20 @@ function main(argv) {
   // restyled or moved there is named the same way (#403).
   let dropped = [];
   let changed = [];
+  let flattened = null;
   if (existsSync(out)) {
     try {
       const old = readFileSync(out, 'utf8');
       dropped = droppedElements(old, scene);
       changed = changedElements(old);
+      flattened = flattenedNote(out, old, scene, spec, report.icons);
     } catch { /* not a scene: it drops nothing it can name */ }
   }
   const backup = backupExisting(out, { kept: dropped.length + changed.length > 0 });
   writeScene(out, scene);
   if (foreign) report.notes.unshift(foreignNote(out, backup));
   else report.notes.unshift(...(dropped.length ? [droppedNote(out, backup, dropped)] : []), ...(changed.length ? [changedNote(out, backup, changed)] : []));
+  if (flattened) report.notes.push(flattened);
   // A backup that git would commit, said once and only then (#497).
   const unignored = unignoredBackupNote(out, backup);
   if (unignored) report.notes.push(unignored);

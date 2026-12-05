@@ -312,7 +312,10 @@ colours; its solid details, strokes and shapes are untouched. `fillStyle`
 (`hachure`, `cross-hatch` or `zigzag`) on the node draws those fills that way,
 and `tokens.fillStyle` in an applied style does it for every node. A node that
 asks where nothing can take it (an embedded mark, a placeholder, a library mark
-with no hatched fill) is listed in `notes`.
+with no hatched fill) is listed in `notes`. `data-platform:8` and
+`redis-grafana:0` and `:4` hide part of their drawing when flat, so they keep
+their library fills unless the node says `solid`. A rebuild that draws solid
+what the replaced scene drew hatched says so in `notes`.
 
 **Edges** take `kind` (`flow`, `async`, `branch`, `error`, `success`, `data`,
 `light`; `async`, `branch` and `success` are dashed, `light` dotted), `label`,

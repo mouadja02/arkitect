@@ -90,7 +90,9 @@ solid at 34 — but nearly all of those are icons from hachure-drawn libraries
 therefore fills boxes `solid`, and draws a library icon's hatched fills solid
 too, in their own colours: a flat tile stays legible when a diagram is scaled
 into a slide or a README (#527). A fill a library paints over its own line art,
-in eight bundled marks, is drawn beneath it so the glyph is not buried.
+in eight bundled marks, is drawn beneath it so the glyph is not buried; three
+more (`data-platform:8`, `redis-grafana:0` and `:4`) lose lines either way and
+keep their library fills.
 `fillStyle` (`hachure` or `cross-hatch`) on a node, or `tokens.fillStyle` for
 all of them, brings the hatching back. This is the one place the guide knowingly
 departs from the top tally; the count is recorded in `source-analysis.json` so

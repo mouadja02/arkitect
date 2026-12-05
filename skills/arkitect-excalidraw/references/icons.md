@@ -70,8 +70,7 @@ does not:
   per diagram where the coverage allows it.
 - **Library icons draw solid.** Fills a library drew hatched build flat, in the
   same colour. Asked for hatched icons, put `"fillStyle": "hachure"` or
-  `"cross-hatch"` on each icon node. Do the same for `data-platform:8` and
-  `redis-grafana:0` or `:4`, which lose inner lines when flat.
+  `"cross-hatch"` on each icon node.
 - Credits and licences: `../assets/libraries/bundled/ATTRIBUTION.md`. Every
   library belongs to its author.
 - Added or removed a `.excalidrawlib`? Rerun

@@ -5930,8 +5930,8 @@ test('a node fillStyle or the style token keeps a library icon hatched, and the 
     eq(drawn(builder.buildDiagram(iconSpec([ref], { fillStyle: 'solid' }), { style: styleTokens.resolveStyle({ schemaVersion: 1, engine: 'excalidraw', tokens: { fillStyle: style } }) }).scene),
       expected('solid'), 'a node that asks for solid still wins over the token');
   }
-  // An icon added to a hatched scene through its spec: it is hatched when it
-  // names the fill its neighbours name, and the neighbours keep theirs.
+  // The carried spec keeps each node's fillStyle, so a hatched scene stays
+  // hatched through its spec, an added icon included once it names the fill.
   const carried = builder.specOf(JSON.stringify(builder.buildDiagram(iconSpec([ref], { fillStyle: 'hachure' })).scene));
   carried.nodes.push({ id: 'n1', kind: 'icon', icon: 'aws-architecture-icons:23', col: 1, fillStyle: carried.nodes[0].fillStyle });
   const grown = builder.buildDiagram(carried).scene;
@@ -5984,7 +5984,23 @@ test('a solid fill painted over a mark\'s own line art is drawn beneath it, and 
   ].join(' '), 'marks redrawn tile first');
 });
 
-test('rebuilding over a scene whose icons were hatched is not read as an edit, and an unchanged spec stays quiet (#527)', () => {
+// Flat, these three hide part of their own drawing, and "schema registry" draws
+// the first of them unattended.
+test('a mark that loses its lines when flat keeps its library fills unless the node asks for solid (#527)', () => {
+  for (const ref of ['data-platform:8', 'redis-grafana:0', 'redis-grafana:4']) {
+    const fills = (els) => els.filter(isFilled).map((el) => el.fillStyle).join();
+    const built = (extra) => fills(markOf(builder.buildDiagram(iconSpec([ref], extra)).scene, 'n0'));
+    const own = fills(drawnMark(libraryMark(ref)));
+    assert(HATCHES.some((h) => own.split(',').includes(h)), `${ref} is no longer hatched in its library`);
+    eq(built({}), own, `${ref} by default`);
+    eq(built({ fillStyle: 'solid' }).split(',').filter((f) => f !== 'solid').join(), '', `${ref} asked solid`);
+  }
+  const byName = builder.buildDiagram(iconSpec(['schema registry']));
+  eq(byName.report.icons[0]?.ref, 'data-platform:8', 'the search the exception guards');
+  assert(markOf(byName.scene, 'n0').some((el) => HATCHES.includes(el.fillStyle)), 'drawn as the library drew it');
+});
+
+test('a rebuild that flattens hatched icons says which and how to keep them, and is not read as an edit (#527)', () => {
   const dir = join(TMP, 'p527');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -5997,9 +6013,22 @@ test('rebuilding over a scene whose icons were hatched is not read as an edit, a
     return JSON.parse(r.stdout);
   };
   const edited = (report) => report.notes.filter((l) => /restyled, moved or relabelled/.test(l));
-  build(iconSpec(AWS_TILES, { fillStyle: 'cross-hatch' }));
-  eq(edited(build(iconSpec(AWS_TILES))).length, 0, 'hatched to solid');
-  eq(edited(build(iconSpec(AWS_TILES))).length, 0, 'solid to solid');
+  const flattened = (report) => report.todo.filter((l) => l.includes('draws solid'));
+  // What a build before #527 wrote: the icons hatched, the spec naming nothing.
+  const hatchedBefore = () => build(iconSpec(AWS_TILES, { fillStyle: 'cross-hatch' }));
+  eq(flattened(hatchedBefore()).length, 0, 'a first build says nothing');
+  // An icon added through the spec, as an agent adds one.
+  const grown = build(iconSpec([...AWS_TILES, 'aws-architecture-icons:87']));
+  eq(edited(grown).length, 0, 'hatched to solid is not an edit');
+  const [note] = flattened(grown);
+  assert(note && ['"n0"', '"n4"', '"fillStyle": "cross-hatch"'].every((part) => note.includes(part)), `the note names the nodes and the fill: ${grown.todo.join(' | ')}`);
+  assert(!note.includes('"n5"'), 'and not the new one, which the old scene never drew');
+  // Doing what it says brings the hatching back, the new icon with it.
+  const kept = build(iconSpec([...AWS_TILES, 'aws-architecture-icons:87'], { fillStyle: 'cross-hatch' }));
+  eq(flattened(kept).length, 0, 'asked for, nothing to say');
+  eq(flattened(build(iconSpec(AWS_TILES, { fillStyle: 'solid' }))).length, 0, 'nor when solid is asked for');
+  eq(flattened(build(iconSpec(AWS_TILES))).length, 0, 'solid to solid');
+  eq(edited(build(iconSpec(AWS_TILES))).length, 0, 'solid to solid is no edit either');
   rmSync(dir, { recursive: true, force: true });
 });
 

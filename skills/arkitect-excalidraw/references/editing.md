@@ -18,8 +18,8 @@ node scripts/build-diagram.mjs edit.spec.json --out "<file>"
 The build's `notes` name every element added since and keep its backup; put
 each one in the spec and rebuild. If `spec.mjs` says an editor saved the scene,
 a colour or position changed there is not in the spec: edit in place instead.
-A rebuild draws library icons solid: if the scene's icons are hatched, put that
-`fillStyle` on every icon node first, the new ones too.
+A rebuild draws library icons solid. Where the scene drew them hatched, `notes`
+say which `fillStyle` keeps them: put it on every icon node and rebuild.
 
 To switch engines, build the printed spec with the other engine's builder; its
 report lists what it draws differently (#440).

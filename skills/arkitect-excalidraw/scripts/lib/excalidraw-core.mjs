@@ -561,6 +561,10 @@ export function cloneElements(elements, { groupId = null } = {}) {
 // ---------------------------------------------------------------- mark fills
 
 const HATCHED = new Set(['hachure', 'cross-hatch', 'zigzag']);
+export const isHatched = (el) => HATCHED.has(el.fillStyle) && (el.backgroundColor ?? 'transparent') !== 'transparent';
+// Bundled marks that hide part of their own drawing when flat, whatever order
+// their fills are drawn in: they keep the library's fills unless a node asks (#527).
+export const HATCH_IS_DRAWING = new Set(['data-platform:8', 'redis-grafana:0', 'redis-grafana:4']);
 const isPainted = (el) => (el.backgroundColor ?? 'transparent') !== 'transparent'
   && !/^#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)$/i.test(el.backgroundColor);
 // The app fills a line only where it closes on itself.
@@ -575,7 +579,7 @@ export function fillMark(elements, fillStyle) {
   const order = [...elements];
   let hatched = 0;
   for (const el of elements) {
-    if (!HATCHED.has(el.fillStyle) || (el.backgroundColor ?? 'transparent') === 'transparent') continue;
+    if (!isHatched(el)) continue;
     el.fillStyle = fillStyle;
     hatched += 1;
     if (fillStyle !== 'solid' || !isPainted(el) || isOpenPath(el)) continue;
