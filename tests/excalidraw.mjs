@@ -4491,9 +4491,9 @@ test('the Excalidraw builder draws from the resolved style, not its own constant
   eq(builder.STYLE.fillStyle, 'solid', 'the fill style token defaults to the literal it replaced');
   eq(builder.STYLE.edgeColor, core.PALETTE.black.stroke, 'the connector colour token defaults to the colour flow and async drew with');
   eq(JSON.stringify(Object.values(builder.EDGE_KINDS).map((k) => [k.color, k.strokeStyle, k.width])), JSON.stringify([
-    ['#1e1e1e', 'solid', 4], ['#1e1e1e', 'dashed', 4], ['#1971c2', 'solid', 4], ['#e03131', 'solid', 4],
+    ['#1e1e1e', 'solid', 4], ['#1e1e1e', 'dashed', 4], ['#1971c2', 'dashed', 4], ['#e03131', 'solid', 4],
     ['#2f9e44', 'dashed', 4], ['#29b5e8', 'solid', 4], ['#495057', 'dotted', 1],
-  ]), 'every shipped kind draws exactly as before');
+  ]), 'every shipped kind draws as before, branch dashed since #448');
 });
 
 // Free text an arrow's segments pass through: [arrow index, text] pairs.
@@ -5887,6 +5887,179 @@ test('a render over an existing image backs it up first, keeps the oldest and th
   eq(readFileSync(png, 'utf8'), 'old png', 'and leaves the image unchanged');
   eq(readdirSync(dir).filter((f) => f.endsWith('.png')).join(), 'arch.excalidraw.png', 'with no backup of it');
   rmSync(dir, { recursive: true, force: true });
+});
+
+// -------------------------------------------- library icon fills (#527)
+
+const HATCHES = ['hachure', 'cross-hatch', 'zigzag'];
+const isFilled = (el) => el.backgroundColor !== 'transparent';
+const libraryMark = (ref) => libIndex.bundledItem(ref).elements;
+const AWS_TILES = ['74', '23', '108', '54', '14'].map((i) => `aws-architecture-icons:${i}`); // S3, Athena, AppSync, DynamoDB, OpenSearch
+const iconSpec = (refs, extra = {}) => ({ nodes: refs.map((icon, i) => ({ id: `n${i}`, kind: 'icon', icon, col: i, ...extra })) });
+// The node's drawn mark: not its caption, nor the invisible shape arrows bind to.
+const drawnMark = (els) => els.filter((el) => el.type !== 'text' && (el.strokeColor !== 'transparent' || el.backgroundColor !== 'transparent'));
+const markOf = (scene, id) => drawnMark(scene.elements.filter((el) => el.customData?.arkitect?.node === id));
+// What a restyle may not touch: everything about an element but its fill style.
+const paintOf = (els) => JSON.stringify(drawnMark(els)
+  .map((el) => [el.type, el.backgroundColor, el.strokeColor, el.strokeStyle, el.strokeWidth, el.opacity]).sort());
+
+test('a library icon\'s hatched fills draw solid by default, in the same colours (#527)', () => {
+  const { scene, report } = builder.buildDiagram(iconSpec(AWS_TILES));
+  eq(report.notes.filter((l) => /fillStyle/.test(l)).length, 0, 'nothing to report');
+  for (const [i, ref] of AWS_TILES.entries()) {
+    const mark = markOf(scene, `n${i}`);
+    assert(libraryMark(ref).some((el) => HATCHES.includes(el.fillStyle) && isFilled(el)), `${ref} is no longer hatched in its library; pick another`);
+    eq(mark.filter((el) => isFilled(el) && el.fillStyle !== 'solid').map((el) => el.fillStyle).join(), '', `${ref} still hatched`);
+    eq(paintOf(mark), paintOf(libraryMark(ref)), `${ref}: colours and strokes`);
+  }
+  const errors = validator.validateScene(scene).errors;
+  eq(errors.length, 0, errors.join(' | '));
+});
+
+test('a node fillStyle or the style token keeps a library icon hatched, and the library\'s solid details stay solid (#527)', () => {
+  const ref = 'aws-architecture-icons:74';
+  const library = libraryMark(ref).filter(isFilled);
+  const expected = (style) => JSON.stringify(library.map((el) => (HATCHES.includes(el.fillStyle) ? style : el.fillStyle)).sort());
+  const drawn = (scene) => JSON.stringify(markOf(scene, 'n0').filter(isFilled).map((el) => el.fillStyle).sort());
+  for (const style of ['hachure', 'cross-hatch']) {
+    const byNode = builder.buildDiagram(iconSpec([ref], { fillStyle: style }));
+    eq(drawn(byNode.scene), expected(style), `node fillStyle ${style}`);
+    eq(byNode.report.notes.filter((l) => /fillStyle/.test(l)).length, 0, 'and it applied');
+    const byToken = builder.buildDiagram(iconSpec([ref]), { style: styleTokens.resolveStyle({ schemaVersion: 1, engine: 'excalidraw', tokens: { fillStyle: style } }) });
+    eq(drawn(byToken.scene), expected(style), `token ${style}`);
+    eq(drawn(builder.buildDiagram(iconSpec([ref], { fillStyle: 'solid' }), { style: styleTokens.resolveStyle({ schemaVersion: 1, engine: 'excalidraw', tokens: { fillStyle: style } }) }).scene),
+      expected('solid'), 'a node that asks for solid still wins over the token');
+  }
+  // The carried spec keeps each node's fillStyle, so a hatched scene stays
+  // hatched through its spec, an added icon included once it names the fill.
+  const carried = builder.specOf(JSON.stringify(builder.buildDiagram(iconSpec([ref], { fillStyle: 'hachure' })).scene));
+  carried.nodes.push({ id: 'n1', kind: 'icon', icon: 'aws-architecture-icons:23', col: 1, fillStyle: carried.nodes[0].fillStyle });
+  const grown = builder.buildDiagram(carried).scene;
+  for (const id of ['n0', 'n1']) assert(markOf(grown, id).some((el) => el.fillStyle === 'hachure'), `${id} is hatched`);
+});
+
+test('a fillStyle an icon node cannot take is noted, not silently dropped (#527)', () => {
+  const nodes = [
+    { id: 'shared', kind: 'icon', icon: 'postgres', fillStyle: 'hachure' },
+    { id: 'slot', kind: 'placeholder', label: 'Plorbatron', fillStyle: 'cross-hatch', col: 1 },
+    { id: 'quiet', kind: 'icon', icon: 'postgres', fillStyle: 'solid', col: 2 },
+  ];
+  const { report } = builder.buildDiagram({ nodes });
+  const noted = report.notes.filter((l) => /fillStyle/.test(l));
+  eq(noted.length, 2, noted.join(' | '));
+  assert(noted[0].startsWith('nodes[0].fillStyle "hachure"') && noted[1].startsWith('nodes[1].fillStyle "cross-hatch"'), noted.join(' | '));
+  // A token restyles what it can and says nothing about the rest.
+  const style = styleTokens.resolveStyle({ schemaVersion: 1, engine: 'excalidraw', tokens: { fillStyle: 'hachure' } });
+  eq(builder.buildDiagram({ nodes: [{ id: 'shared', kind: 'icon', icon: 'postgres' }] }, { style }).report.notes.filter((l) => /fillStyle/.test(l)).length, 0, 'token');
+});
+
+// A mark that paints its tile last lets the glyph show through the hatching; a
+// solid tile left on top buried it (aws-architecture-icons:136 drew blank).
+test('a solid fill painted over a mark\'s own line art is drawn beneath it, and no other order changes (#527)', () => {
+  const buried = 'aws-architecture-icons:136';
+  const own = libraryMark(buried);
+  assert(own.findIndex((el) => isFilled(el)) > own.findIndex((el) => el.type === 'line'), `${buried} no longer paints its tile last; pick another`);
+  const mark = markOf(builder.buildDiagram(iconSpec([buried])).scene, 'n0');
+  eq(mark.findIndex(isFilled), 0, 'the tile is drawn first');
+  eq(paintOf(mark), paintOf(own), 'and nothing else about it changes');
+  const hatchedMark = markOf(builder.buildDiagram(iconSpec([buried], { fillStyle: 'cross-hatch' })).scene, 'n0');
+  eq(hatchedMark.map((el) => el.type).join(), drawnMark(own).map((el) => el.type).join(), 'hatched, it shows through as the library drew it');
+
+  // Every bundled item: no hatching left, and the order moves only in the marks
+  // a person looked at. A library that adds one fails here until it is looked at.
+  const moved = [];
+  for (const { slug, file } of libIndex.loadIndex().libraries) {
+    for (const [i, item] of core.readLibrary(join(SKILL, 'assets', 'libraries', 'bundled', file)).entries()) {
+      const clone = core.cloneElements(item.elements, { groupId: 'g' });
+      const before = clone.map((el) => el.id);
+      const { elements } = core.fillMark(clone, 'solid');
+      eq(elements.length, before.length, `${slug}:${i} keeps every element`);
+      assert(!elements.some((el) => HATCHES.includes(el.fillStyle) && isFilled(el)), `${slug}:${i} still hatched`);
+      if (elements.some((el, k) => el.id !== before[k])) moved.push(`${slug}:${i}`);
+    }
+  }
+  eq(moved.join(' '), [
+    'architecture-diagram-components:5', 'aws-architecture-icons:98', 'aws-architecture-icons:136', 'aws-architecture-icons:153',
+    'aws-architecture-icons:173', 'aws-architecture-icons:179', 'aws-architecture-icons:244', 'aws-architecture-icons:245',
+  ].join(' '), 'marks redrawn tile first');
+});
+
+// Flat, these three hide part of their own drawing, and "schema registry" draws
+// the first of them unattended.
+test('a mark that loses its lines when flat keeps its library fills unless the node asks for solid (#527)', () => {
+  for (const ref of ['data-platform:8', 'redis-grafana:0', 'redis-grafana:4']) {
+    const fills = (els) => els.filter(isFilled).map((el) => el.fillStyle).join();
+    const built = (extra) => fills(markOf(builder.buildDiagram(iconSpec([ref], extra)).scene, 'n0'));
+    const own = fills(drawnMark(libraryMark(ref)));
+    assert(HATCHES.some((h) => own.split(',').includes(h)), `${ref} is no longer hatched in its library`);
+    eq(built({}), own, `${ref} by default`);
+    eq(built({ fillStyle: 'solid' }).split(',').filter((f) => f !== 'solid').join(), '', `${ref} asked solid`);
+  }
+  const byName = builder.buildDiagram(iconSpec(['schema registry']));
+  eq(byName.report.icons[0]?.ref, 'data-platform:8', 'the search the exception guards');
+  assert(markOf(byName.scene, 'n0').some((el) => HATCHES.includes(el.fillStyle)), 'drawn as the library drew it');
+});
+
+test('a rebuild that flattens hatched icons says which and how to keep them, and is not read as an edit (#527)', () => {
+  const dir = join(TMP, 'p527');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const specPath = join(dir, 'spec.json');
+  const out = join(dir, 'arch.excalidraw');
+  const build = (spec) => {
+    writeFileSync(specPath, JSON.stringify(spec));
+    const r = spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), 'excalidraw', 'build', specPath, '--out', out, '--defaults'], { encoding: 'utf8' });
+    eq(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  const edited = (report) => report.notes.filter((l) => /restyled, moved or relabelled/.test(l));
+  const flattened = (report) => report.todo.filter((l) => l.includes('draws solid'));
+  // What a build before #527 wrote: the icons hatched, the spec naming nothing.
+  const hatchedBefore = () => build(iconSpec(AWS_TILES, { fillStyle: 'cross-hatch' }));
+  eq(flattened(hatchedBefore()).length, 0, 'a first build says nothing');
+  // An icon added through the spec, as an agent adds one.
+  const grown = build(iconSpec([...AWS_TILES, 'aws-architecture-icons:87']));
+  eq(edited(grown).length, 0, 'hatched to solid is not an edit');
+  const [note] = flattened(grown);
+  assert(note && ['"n0"', '"n4"', '"fillStyle": "cross-hatch"'].every((part) => note.includes(part)), `the note names the nodes and the fill: ${grown.todo.join(' | ')}`);
+  assert(!note.includes('"n5"'), 'and not the new one, which the old scene never drew');
+  // Doing what it says brings the hatching back, the new icon with it.
+  const kept = build(iconSpec([...AWS_TILES, 'aws-architecture-icons:87'], { fillStyle: 'cross-hatch' }));
+  eq(flattened(kept).length, 0, 'asked for, nothing to say');
+  eq(flattened(build(iconSpec(AWS_TILES, { fillStyle: 'solid' }))).length, 0, 'nor when solid is asked for');
+  eq(flattened(build(iconSpec(AWS_TILES))).length, 0, 'solid to solid');
+  eq(edited(build(iconSpec(AWS_TILES))).length, 0, 'solid to solid is no edit either');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// -------------------------------------- connector kinds without colour (#448)
+
+// CIE L*, the lightness a greyscale print keeps.
+function lightness(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27;
+}
+
+test('connector kinds that share a stroke style and width differ without colour, and each is in the style guide (#448)', () => {
+  const kinds = Object.entries(builder.EDGE_KINDS);
+  const close = [];
+  for (const [i, [a, ka]] of kinds.entries()) {
+    for (const [b, kb] of kinds.slice(i + 1)) {
+      const apart = Math.abs(lightness(ka.color) - lightness(kb.color));
+      if (ka.strokeStyle === kb.strokeStyle && ka.width === kb.width && apart < 10) close.push(`${a}/${b} ${apart.toFixed(1)}`);
+    }
+  }
+  eq(close.join(', '), '', 'kinds one grey apart');
+  const guide = readFileSync(join(SKILL, 'references', 'style-guide.md'), 'utf8');
+  const table = guide.slice(guide.indexOf('### Connector kinds'), guide.indexOf('## Layout'));
+  for (const [name, k] of kinds) {
+    const row = table.split('\n').find((l) => l.startsWith(`| \`${name}\` |`));
+    assert(row, `style-guide.md has no Connector kinds row for ${name}`);
+    for (const part of [`\`${k.color}\``, k.strokeStyle, `| ${k.width} |`]) assert(row.includes(part), `${name}'s row does not say ${part}: ${row}`);
+    assert(/\*default\*|of 165/.test(row), `${name}'s row gives neither a count nor *default*`);
+  }
 });
 
 cleanTestIcons();

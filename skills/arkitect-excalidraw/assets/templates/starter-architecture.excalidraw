@@ -2617,7 +2617,7 @@
       "backgroundColor": "transparent",
       "fillStyle": "solid",
       "strokeWidth": 4,
-      "strokeStyle": "solid",
+      "strokeStyle": "dashed",
       "roughness": 1,
       "opacity": 100,
       "groupIds": [],
@@ -2671,7 +2671,7 @@
       "customData": {
         "arkitect": {
           "edge": "check->transform",
-          "built": "mj2BWg3N"
+          "built": "cTh6tmLG"
         }
       }
     },
@@ -3760,7 +3760,7 @@
       "backgroundColor": "transparent",
       "fillStyle": "solid",
       "strokeWidth": 4,
-      "strokeStyle": "solid",
+      "strokeStyle": "dashed",
       "roughness": 1,
       "opacity": 100,
       "groupIds": [
@@ -3797,7 +3797,7 @@
       "customData": {
         "arkitect": {
           "chrome": true,
-          "built": "mj2BWg3N"
+          "built": "cTh6tmLG"
         }
       }
     },

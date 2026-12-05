@@ -65,9 +65,12 @@ does not:
 - **Many items draw their own name.** Most of the AWS, Azure and data-platform
   marks include the product name as text. The generator detects that and skips
   its own caption; the build report lists those nodes under `icons.selfCaptioned`.
-- **Styles differ between libraries.** An AWS mark is a hachure-filled square, a
-  GCP mark is flat blue line-art, an IT logo is a black glyph. Prefer one library
+- **Styles differ between libraries.** An AWS mark is a coloured square, a GCP
+  mark is flat blue line-art, an IT logo is a black glyph. Prefer one library
   per diagram where the coverage allows it.
+- **Library icons draw solid.** Fills a library drew hatched build flat, in the
+  same colour. Asked for hatched icons, put `"fillStyle": "hachure"` or
+  `"cross-hatch"` on each icon node.
 - Credits and licences: `../assets/libraries/bundled/ATTRIBUTION.md`. Every
   library belongs to its author.
 - Added or removed a `.excalidrawlib`? Rerun

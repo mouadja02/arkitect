@@ -142,7 +142,7 @@ Excalidraw answer key is `tests/excalidraw-icon-queries.json`.
 
 Two things to know: most AWS, Azure and data-platform items draw their own
 name, so the builder skips its caption and lists them under
-`icons.selfCaptioned`; and libraries differ in style (hachured AWS squares,
+`icons.selfCaptioned`; and libraries differ in style (coloured AWS squares,
 flat GCP line art, black IT glyphs), so keep to one library per diagram where
 you can.
 

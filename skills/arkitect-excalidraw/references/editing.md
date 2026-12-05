@@ -18,6 +18,8 @@ node scripts/build-diagram.mjs edit.spec.json --out "<file>"
 The build's `notes` name every element added since and keep its backup; put
 each one in the spec and rebuild. If `spec.mjs` says an editor saved the scene,
 a colour or position changed there is not in the spec: edit in place instead.
+A rebuild draws library icons solid. Where the scene drew them hatched, `notes`
+say which `fillStyle` keeps them: put it on every icon node and rebuild.
 
 To switch engines, build the printed spec with the other engine's builder; its
 report lists what it draws differently (#440).
@@ -59,11 +61,11 @@ side is missing.
 
 ## Match the scene, not the guide
 
-If the existing diagram uses `roughness: 0` and sharp corners, so does your
-addition. Icons too: a scene of plain shapes stays plain, and a new product is
-a plain shape even when it has a bundled mark. Offer the icon in the report as
-a note, never in the scene. Say in the report that you followed the file rather
-than the guide.
+If the existing diagram uses `roughness: 0` and sharp corners, or hatched
+icons, so does your addition. Icons too: a scene of plain shapes stays plain,
+and a new product is a plain shape even when it has a bundled mark. Offer the
+icon in the report as a note, never in the scene. Say in the report that you
+followed the file rather than the guide.
 
 ## Hand-written JSON
 

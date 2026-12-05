@@ -1874,7 +1874,7 @@
       "index": "aQ",
       "isDeleted": false,
       "id": "iwyDNopBUb3pWWmA7ikpH",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -1905,7 +1905,7 @@
         "arkitect": {
           "node": "oltp",
           "parent": "sources",
-          "built": "yl6TOc-T"
+          "built": "3Wz0F7bk"
         }
       }
     },
@@ -3524,7 +3524,7 @@
       "index": "ar",
       "isDeleted": false,
       "id": "4U5cf_a6haBXeUhn_UAtD",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -3555,7 +3555,7 @@
         "arkitect": {
           "node": "r53",
           "parent": "edge",
-          "built": "g8-_pH4g"
+          "built": "lTIDJyCH"
         }
       }
     },
@@ -4304,7 +4304,7 @@
       "index": "b02",
       "isDeleted": false,
       "id": "m8HmPHtcFvXTo5HxwSfcL",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -4335,7 +4335,7 @@
         "arkitect": {
           "node": "cf",
           "parent": "edge",
-          "built": "F9pXVwG-"
+          "built": "-Apxep9h"
         }
       }
     },
@@ -5255,7 +5255,7 @@
       "index": "b0K",
       "isDeleted": false,
       "id": "EUGVNbhAHbeYim2AoEx-W",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -5284,7 +5284,7 @@
         "arkitect": {
           "node": "apigw",
           "parent": "ingest",
-          "built": "pLu-_sVx"
+          "built": "Yr8rKgIm"
         }
       }
     },
@@ -5947,7 +5947,7 @@
       "index": "b0X",
       "isDeleted": false,
       "id": "L0fazH0byyGZAFVMn3_Pa",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -5978,7 +5978,7 @@
         "arkitect": {
           "node": "dms",
           "parent": "ingest",
-          "built": "ovoDsi2L"
+          "built": "33U3e30T"
         }
       }
     },
@@ -6753,7 +6753,7 @@
       "index": "b0k",
       "isDeleted": false,
       "id": "Y7dOQFfVJaGuTf1f0-UX_",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -6784,7 +6784,7 @@
         "arkitect": {
           "node": "iot",
           "parent": "ingest",
-          "built": "0g_p57JY"
+          "built": "huTu7SDR"
         }
       }
     },
@@ -7685,7 +7685,7 @@
       "index": "b0z",
       "isDeleted": false,
       "id": "jN1OvGV4VvSRgROB8d8UU",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -7714,7 +7714,7 @@
         "arkitect": {
           "node": "appflow",
           "parent": "ingest",
-          "built": "MlAWH6nB"
+          "built": "z7Dq4Vdf"
         }
       }
     },
@@ -8016,7 +8016,7 @@
       "index": "b15",
       "isDeleted": false,
       "id": "-FIBSaqz3WHB4wXbdDVj3",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -8048,7 +8048,7 @@
         "arkitect": {
           "node": "kds",
           "parent": "backbone",
-          "built": "Bz6PUlwd"
+          "built": "gHeXUR9e"
         }
       }
     },
@@ -9171,7 +9171,7 @@
       "index": "b1Q",
       "isDeleted": false,
       "id": "dYlo0QJZqyN1Yf-fGQzOd",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -9200,7 +9200,7 @@
         "arkitect": {
           "node": "ebus",
           "parent": "backbone",
-          "built": "c9-NpBEw"
+          "built": "W-FW_r--"
         }
       }
     },
@@ -9994,7 +9994,7 @@
       "index": "b1g",
       "isDeleted": false,
       "id": "Swbf4mqjzWA7yl8rSXN8i",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -10028,7 +10028,7 @@
         "arkitect": {
           "node": "sqs",
           "parent": "backbone",
-          "built": "c7ED3toJ"
+          "built": "_WPHyUsT"
         }
       }
     },
@@ -10900,7 +10900,7 @@
       "index": "b1v",
       "isDeleted": false,
       "id": "g-1CTa1yijRQahQqnxgji",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -10930,7 +10930,7 @@
         "arkitect": {
           "node": "sfn",
           "parent": "backbone",
-          "built": "519yYarQ"
+          "built": "8bEKOiwD"
         }
       }
     },
@@ -11855,7 +11855,7 @@
       "index": "b2E",
       "isDeleted": false,
       "id": "XqedE6ZTyCsyDB2DeaAnJ",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -11887,7 +11887,7 @@
         "arkitect": {
           "node": "firehose",
           "parent": "process",
-          "built": "8mTh7cTY"
+          "built": "jDUCKzoJ"
         }
       }
     },
@@ -12842,7 +12842,7 @@
       "index": "b2W",
       "isDeleted": false,
       "id": "BJLk2Yvm5pMx8o8MHcwf8",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -12873,7 +12873,7 @@
         "arkitect": {
           "node": "flink",
           "parent": "process",
-          "built": "MzBK31K6"
+          "built": "kQE42vDx"
         }
       }
     },
@@ -13485,7 +13485,7 @@
       "index": "b2f",
       "isDeleted": false,
       "id": "wD4N1BWmkHmQJ_smlH8To",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -13515,7 +13515,7 @@
         "arkitect": {
           "node": "lam",
           "parent": "process",
-          "built": "iAOGDu63"
+          "built": "o8qlh5rf"
         }
       }
     },
@@ -13917,7 +13917,7 @@
       "index": "b2n",
       "isDeleted": false,
       "id": "ipK7lCl6PBrywBCtIuaUw",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -13949,7 +13949,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "Jm9dKisn"
+          "built": "FQD4xWW7"
         }
       }
     },
@@ -13960,7 +13960,7 @@
       "index": "b2o",
       "isDeleted": false,
       "id": "hT6oFOVwgdkJDNvseLJ8h",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14009,7 +14009,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14020,7 +14020,7 @@
       "index": "b2p",
       "isDeleted": false,
       "id": "t2HF6ay1RVREdcIOWXUSQ",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14069,7 +14069,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14080,7 +14080,7 @@
       "index": "b2q",
       "isDeleted": false,
       "id": "loB5KhU-TYpw1yf2mPXPo",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14125,7 +14125,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14136,7 +14136,7 @@
       "index": "b2r",
       "isDeleted": false,
       "id": "_3OQo4La3xedrMjx8r3Fe",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14199,7 +14199,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14210,7 +14210,7 @@
       "index": "b2s",
       "isDeleted": false,
       "id": "JXsI8JYDaA9pJBh61A7SX",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14261,7 +14261,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14272,7 +14272,7 @@
       "index": "b2t",
       "isDeleted": false,
       "id": "c9SkAxrEe4UjftYtj9AIy",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14302,7 +14302,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "CJdjgLf9"
+          "built": "sxUsullo"
         }
       }
     },
@@ -14313,7 +14313,7 @@
       "index": "b2u",
       "isDeleted": false,
       "id": "dDAMexMgpUzMW0FMW4o2K",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14343,7 +14343,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "_xmWs02Z"
+          "built": "XP01buht"
         }
       }
     },
@@ -14354,7 +14354,7 @@
       "index": "b2v",
       "isDeleted": false,
       "id": "DLeZXVNTZaaMe0xjlhA7h",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14384,7 +14384,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "tftVCfRa"
+          "built": "1JFPtakq"
         }
       }
     },
@@ -14395,7 +14395,7 @@
       "index": "b2w",
       "isDeleted": false,
       "id": "KL7fD_8n_xKu4HHwSDlWP",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14459,7 +14459,7 @@
         "arkitect": {
           "node": "glue",
           "parent": "process",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -14613,7 +14613,7 @@
       "index": "b30",
       "isDeleted": false,
       "id": "4R_s2maCNseAC1hFlg8FI",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -14644,7 +14644,7 @@
         "arkitect": {
           "node": "raw",
           "parent": "storage",
-          "built": "ro_FzWVf"
+          "built": "psSULI8Q"
         }
       }
     },
@@ -15084,7 +15084,7 @@
       "index": "b39",
       "isDeleted": false,
       "id": "8ZI3B4H6ckZLxJ7GxapSk",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -15115,7 +15115,7 @@
         "arkitect": {
           "node": "curated",
           "parent": "storage",
-          "built": "pdY2hwqd"
+          "built": "trbLlxNv"
         }
       }
     },
@@ -15551,7 +15551,7 @@
       "index": "b3I",
       "isDeleted": false,
       "id": "0Es9Z8UlNJe6iIA3rItH_",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -15582,7 +15582,7 @@
         "arkitect": {
           "node": "gold",
           "parent": "storage",
-          "built": "_O0FnGlo"
+          "built": "ef_aHC5m"
         }
       }
     },
@@ -16018,7 +16018,7 @@
       "index": "b3R",
       "isDeleted": false,
       "id": "hQ2HWuhdt0Df2vYQzBWIu",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -16047,7 +16047,7 @@
         "arkitect": {
           "node": "ddb",
           "parent": "storage",
-          "built": "hFbdofWK"
+          "built": "2luiEH4M"
         }
       }
     },
@@ -17299,7 +17299,7 @@
       "index": "b3k",
       "isDeleted": false,
       "id": "uIeKEKxk8hq7CxPrg-gJ_",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -17330,7 +17330,7 @@
         "arkitect": {
           "node": "rs",
           "parent": "serving",
-          "built": "YGbpJ39c"
+          "built": "MWeqgYb-"
         }
       }
     },
@@ -18031,7 +18031,7 @@
       "index": "b3y",
       "isDeleted": false,
       "id": "zrzxc6gezhSJJg_l3zmJ6",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -18063,7 +18063,7 @@
         "arkitect": {
           "node": "athena",
           "parent": "serving",
-          "built": "NDZACWWX"
+          "built": "ogywrW-V"
         }
       }
     },
@@ -18606,7 +18606,7 @@
       "index": "b49",
       "isDeleted": false,
       "id": "JCEjT9PwyJK25wBejVtZ6",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -18635,7 +18635,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "eM_qoNgQ"
+          "built": "plyyw3M0"
         }
       }
     },
@@ -18785,7 +18785,7 @@
       "index": "b4D",
       "isDeleted": false,
       "id": "5YfLr0dhT4-B9web_jL9X",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -18829,7 +18829,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "3VLZZf1a"
+          "built": "CelMz8Rk"
         }
       }
     },
@@ -18840,7 +18840,7 @@
       "index": "b4E",
       "isDeleted": false,
       "id": "qOnI92YOMMwThZaQm_D_p",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -18884,7 +18884,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "3VLZZf1a"
+          "built": "CelMz8Rk"
         }
       }
     },
@@ -18895,7 +18895,7 @@
       "index": "b4F",
       "isDeleted": false,
       "id": "_HXoenSg4tRQxstjHdD8m",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -18939,7 +18939,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "3VLZZf1a"
+          "built": "CelMz8Rk"
         }
       }
     },
@@ -18950,7 +18950,7 @@
       "index": "b4G",
       "isDeleted": false,
       "id": "06UDbWc43oO9Bf7tQpsvD",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -19034,7 +19034,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "AQu-Zh-n"
+          "built": "DaUsiIxr"
         }
       }
     },
@@ -19045,7 +19045,7 @@
       "index": "b4H",
       "isDeleted": false,
       "id": "80rIfbns5Dvf6ZQhYcrXV",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -19129,7 +19129,7 @@
         "arkitect": {
           "node": "appsync",
           "parent": "serving",
-          "built": "AQu-Zh-n"
+          "built": "DaUsiIxr"
         }
       }
     },
@@ -19489,7 +19489,7 @@
       "index": "b4P",
       "isDeleted": false,
       "id": "Y7RyNrEVXbU9jsyhAOTRv",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -19521,7 +19521,7 @@
         "arkitect": {
           "node": "os",
           "parent": "serving",
-          "built": "kIv0v2d2"
+          "built": "Mm20foK4"
         }
       }
     },
@@ -20237,7 +20237,7 @@
       "index": "b4d",
       "isDeleted": false,
       "id": "5qExEzz86ebtKkfFyPjNh",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -20268,7 +20268,7 @@
         "arkitect": {
           "node": "qs",
           "parent": "serving",
-          "built": "Xrdd99g9"
+          "built": "aYvVnm5K"
         }
       }
     },
@@ -20824,7 +20824,7 @@
       "index": "b4p",
       "isDeleted": false,
       "id": "I2Xd-90xkr4KMTOVqxoM2",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -20856,7 +20856,7 @@
         "arkitect": {
           "node": "sm",
           "parent": "serving",
-          "built": "MhfOYJP8"
+          "built": "wPBZJPur"
         }
       }
     },
@@ -22356,7 +22356,7 @@
       "index": "b5I",
       "isDeleted": false,
       "id": "RssQIv_fQXR9RXyMa60os",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -22385,7 +22385,7 @@
       "customData": {
         "arkitect": {
           "node": "dr",
-          "built": "hZf4_-kb"
+          "built": "vCDPNGXf"
         }
       }
     },
@@ -22754,7 +22754,7 @@
       "index": "b5Q",
       "isDeleted": false,
       "id": "e0K1baj3CYr9u8rnCAwS2",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -22788,7 +22788,7 @@
         "arkitect": {
           "node": "dlq",
           "parent": "errors",
-          "built": "-_KGtmym"
+          "built": "h-ahnJs_"
         }
       }
     },
@@ -23664,7 +23664,7 @@
       "index": "b5f",
       "isDeleted": false,
       "id": "sLPpURyg0gxUGrs_1Jt1f",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -23694,7 +23694,7 @@
         "arkitect": {
           "node": "errh",
           "parent": "errors",
-          "built": "BCAlW-BE"
+          "built": "fRG-ZXhe"
         }
       }
     },
@@ -24048,7 +24048,7 @@
       "index": "b5m",
       "isDeleted": false,
       "id": "3k7dTTkQ1H9ZeQN4tOP07",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -24079,7 +24079,7 @@
         "arkitect": {
           "node": "quar",
           "parent": "errors",
-          "built": "mrbqBsjB"
+          "built": "DTlxQd9h"
         }
       }
     },
@@ -24515,7 +24515,7 @@
       "index": "b5v",
       "isDeleted": false,
       "id": "eJ-YDxjNkJqQspN_06gTN",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -24548,7 +24548,7 @@
         "arkitect": {
           "node": "alert",
           "parent": "errors",
-          "built": "XSfoIHgh"
+          "built": "RnA-HxRH"
         }
       }
     },
@@ -25694,7 +25694,7 @@
       "index": "b6I",
       "isDeleted": false,
       "id": "yATS2O4F1z9pIgh6v0AxX",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -25724,7 +25724,7 @@
         "arkitect": {
           "node": "iam",
           "parent": "ops",
-          "built": "8cdDkEsM"
+          "built": "yW_ntfAw"
         }
       }
     },
@@ -26568,7 +26568,7 @@
       "index": "b6Z",
       "isDeleted": false,
       "id": "Cq2y6V9sHfwhAa59TIasg",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -26597,7 +26597,7 @@
         "arkitect": {
           "node": "kms",
           "parent": "ops",
-          "built": "ZRVFuQtE"
+          "built": "4BSJSitk"
         }
       }
     },
@@ -27415,7 +27415,7 @@
       "index": "b6o",
       "isDeleted": false,
       "id": "eaQCBYln3RiYYpSnF2-nY",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -27444,7 +27444,7 @@
         "arkitect": {
           "node": "trail",
           "parent": "ops",
-          "built": "NsfKB1kd"
+          "built": "gTfhz4yL"
         }
       }
     },
@@ -28252,7 +28252,7 @@
       "index": "b72",
       "isDeleted": false,
       "id": "ZAbe00tidZgvCEcngf4cU",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -28283,7 +28283,7 @@
         "arkitect": {
           "node": "xray",
           "parent": "ops",
-          "built": "SjPlFNW4"
+          "built": "Pwc1DHQ-"
         }
       }
     },
@@ -28848,7 +28848,7 @@
       "index": "b7C",
       "isDeleted": false,
       "id": "QGCFj9z8IaZBonObZHF7k",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -28879,7 +28879,7 @@
         "arkitect": {
           "node": "cw",
           "parent": "ops",
-          "built": "5l7O9kAc"
+          "built": "jDqhpoYw"
         }
       }
     },
@@ -29585,7 +29585,7 @@
       "index": "b7P",
       "isDeleted": false,
       "id": "-ddfFRurJ6f-UlIc8WZCf",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -29632,7 +29632,7 @@
         "arkitect": {
           "node": "catalog",
           "parent": "ops",
-          "built": "vv63ywh-"
+          "built": "HPuyqs3d"
         }
       }
     },
@@ -29643,7 +29643,7 @@
       "index": "b7Q",
       "isDeleted": false,
       "id": "uyN9-l_nBjXcQEzYtMYG8",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -29690,7 +29690,7 @@
         "arkitect": {
           "node": "catalog",
           "parent": "ops",
-          "built": "vv63ywh-"
+          "built": "HPuyqs3d"
         }
       }
     },
@@ -29701,7 +29701,7 @@
       "index": "b7R",
       "isDeleted": false,
       "id": "GE7s9GCeDzFAnz2K45JPr",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -29748,7 +29748,7 @@
         "arkitect": {
           "node": "catalog",
           "parent": "ops",
-          "built": "vv63ywh-"
+          "built": "HPuyqs3d"
         }
       }
     },
@@ -29759,7 +29759,7 @@
       "index": "b7S",
       "isDeleted": false,
       "id": "S433XsMHZEhvIxhWhcsgb",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -29805,7 +29805,7 @@
         "arkitect": {
           "node": "catalog",
           "parent": "ops",
-          "built": "vv63ywh-"
+          "built": "HPuyqs3d"
         }
       }
     },
@@ -29816,7 +29816,7 @@
       "index": "b7T",
       "isDeleted": false,
       "id": "Q9z2BcBDfF_RVlimzFKqc",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -29862,7 +29862,7 @@
         "arkitect": {
           "node": "catalog",
           "parent": "ops",
-          "built": "vv63ywh-"
+          "built": "HPuyqs3d"
         }
       }
     },
@@ -30051,7 +30051,7 @@
       "index": "b7Y",
       "isDeleted": false,
       "id": "3wF0Q6pQdOLqLEzjW1iCD",
-      "fillStyle": "cross-hatch",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30083,7 +30083,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "FDA4wnIF"
+          "built": "2v4_FMLe"
         }
       }
     },
@@ -30094,7 +30094,7 @@
       "index": "b7Z",
       "isDeleted": false,
       "id": "LlmfXbGqK1KdYmC8yrFVB",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30145,7 +30145,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30156,7 +30156,7 @@
       "index": "b7a",
       "isDeleted": false,
       "id": "fWcNFi2tMZyrOsxtVQlf_",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30207,7 +30207,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30218,7 +30218,7 @@
       "index": "b7b",
       "isDeleted": false,
       "id": "b5YTjQewyes9Y_Kc8OI15",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30265,7 +30265,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30276,7 +30276,7 @@
       "index": "b7c",
       "isDeleted": false,
       "id": "2QFRjqUCr_SkifqkioyBS",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30341,7 +30341,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30352,7 +30352,7 @@
       "index": "b7d",
       "isDeleted": false,
       "id": "3U43QReoJj3yqr0yzoi-m",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30405,7 +30405,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30416,7 +30416,7 @@
       "index": "b7e",
       "isDeleted": false,
       "id": "9NL-S5KUpVHhhSnFJ72ql",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30448,7 +30448,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "jbRqy5i_"
+          "built": "V-PEW_P9"
         }
       }
     },
@@ -30459,7 +30459,7 @@
       "index": "b7f",
       "isDeleted": false,
       "id": "80x-veclGj6iSBhVrQcij",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30491,7 +30491,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "-26vaUS9"
+          "built": "2qEFyN00"
         }
       }
     },
@@ -30502,7 +30502,7 @@
       "index": "b7g",
       "isDeleted": false,
       "id": "bW-mq3NDo1WP-XyliI0Kd",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30534,7 +30534,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "q3livBN4"
+          "built": "YDthn9Be"
         }
       }
     },
@@ -30545,7 +30545,7 @@
       "index": "b7h",
       "isDeleted": false,
       "id": "QmzLosROidyEtRcQfHyMt",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30611,7 +30611,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30622,7 +30622,7 @@
       "index": "b7i",
       "isDeleted": false,
       "id": "6Xzj7TB2VnJbz8d2lGNDV",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30729,7 +30729,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30740,7 +30740,7 @@
       "index": "b7j",
       "isDeleted": false,
       "id": "a9d-LQp4rE52Gt10PJipl",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30811,7 +30811,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30822,7 +30822,7 @@
       "index": "b7k",
       "isDeleted": false,
       "id": "qlD1PM_nmh1PcZ5YZPUqQ",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30889,7 +30889,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -30900,7 +30900,7 @@
       "index": "b7l",
       "isDeleted": false,
       "id": "EeKFRbT3d9xQA6qEAig6Z",
-      "fillStyle": "hachure",
+      "fillStyle": "solid",
       "strokeWidth": 2,
       "strokeStyle": "solid",
       "roughness": 0,
@@ -30967,7 +30967,7 @@
         "arkitect": {
           "node": "lakef",
           "parent": "ops",
-          "built": "aQb5EVpG"
+          "built": "EK_aX2Zd"
         }
       }
     },
@@ -33226,7 +33226,7 @@
       "backgroundColor": "transparent",
       "fillStyle": "solid",
       "strokeWidth": 4,
-      "strokeStyle": "solid",
+      "strokeStyle": "dashed",
       "roughness": 1,
       "opacity": 100,
       "groupIds": [],
@@ -33269,7 +33269,7 @@
       "customData": {
         "arkitect": {
           "edge": "glue->gold",
-          "built": "mj2BWg3N"
+          "built": "cTh6tmLG"
         }
       }
     },
@@ -36196,7 +36196,7 @@
       "backgroundColor": "transparent",
       "fillStyle": "solid",
       "strokeWidth": 4,
-      "strokeStyle": "solid",
+      "strokeStyle": "dashed",
       "roughness": 1,
       "opacity": 100,
       "groupIds": [
@@ -36233,7 +36233,7 @@
       "customData": {
         "arkitect": {
           "chrome": true,
-          "built": "mj2BWg3N"
+          "built": "cTh6tmLG"
         }
       }
     },

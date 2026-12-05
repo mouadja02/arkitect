@@ -28,8 +28,9 @@ export const STYLE = Object.freeze({
   // flow and async kinds used to hard-code it (#90).
   edgeColor: PALETTE.black.stroke,
   rounded: true,
-  // The fill of box, round, ellipse, diamond, cylinder and actor nodes. The
-  // builder used to hard-code it (#90).
+  // The fill of box, round, ellipse, diamond, cylinder and actor nodes, and of
+  // a library icon's hatched fills (#527). The builder used to hard-code it
+  // (#90).
   fillStyle: 'solid',
   canvasBackground: CANVAS_BG.white,    // #ffffff, in 9 of 9 scenes
   nodeWidth: 180,
@@ -68,11 +69,13 @@ export const HOUSE_ACCENTS = Object.freeze({
 
 // Connector semantics. Excalidraw has no notion of a line "meaning" anything,
 // so the meaning has to live in colour and dash and be spelled out in a legend.
+// Two kinds with one stroke style and width stay 10 L* apart, so a greyscale
+// print still tells them apart: branch is dashed for that (#448).
 // Drawn from the tokens, so a restyled connector colour or width carries through.
 export const edgeKindsFor = (t) => ({
   flow: { color: t.edgeColor, strokeStyle: 'solid', width: t.edgeStrokeWidth, meaning: 'primary flow' },
   async: { color: t.edgeColor, strokeStyle: 'dashed', width: t.edgeStrokeWidth, meaning: 'async or scheduled' },
-  branch: { color: PALETTE.blue.stroke, strokeStyle: 'solid', width: t.edgeStrokeWidth, meaning: 'conditional branch' },
+  branch: { color: PALETTE.blue.stroke, strokeStyle: 'dashed', width: t.edgeStrokeWidth, meaning: 'conditional branch' },
   error: { color: PALETTE.red.stroke, strokeStyle: 'solid', width: t.edgeStrokeWidth, meaning: 'failure path' },
   success: { color: PALETTE.green.stroke, strokeStyle: 'dashed', width: t.edgeStrokeWidth, meaning: 'success path' },
   data: { color: HOUSE_ACCENTS.cyan.stroke, strokeStyle: 'solid', width: t.edgeStrokeWidth, meaning: 'data movement' },
