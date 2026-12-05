@@ -1729,6 +1729,19 @@ test('AGENTS.md stays under its ceiling, and maintainer work lives in docs/maint
     assert(!agents.includes(gone), `AGENTS.md still carries maintainer detail: ${gone}`);
   }
   assert(agents.includes('validate-only') && agents.includes('Read `docs/maintenance.md` first'), 'AGENTS.md lost its render fallback or its pointer');
+  // §4 and §7 say "real icons for named products", §5 says "match the file": a small model saw two rules
+  // pointing opposite ways and embedded Redis in a file of plain boxes (#518). §5 wins, and says so, in
+  // AGENTS.md and in each engine's editing reference; §7 is scoped to a new diagram.
+  const flat = (text) => text.replace(/\s+/g, ' ');
+  const edit = flat(agents.slice(agents.indexOf('## 5. Editing'), agents.indexOf('## 6.')));
+  assert(/A file of plain boxes stays plain, even for a named product, whatever §4 says: offer the icon in the report as a note, never in the file/.test(edit),
+    'AGENTS.md §5 does not say a file of plain boxes stays plain for a named product');
+  assert(/Real icons for named products in a new diagram/.test(flat(agents)), 'AGENTS.md §7 still asks for real icons in an edit');
+  for (const [engine, said] of [['drawio', /stays plain, and a new product is a plain box even when it has a bundled mark.*never in the file/],
+    ['excalidraw', /stays plain, and a new product is a plain shape even when it has a bundled mark.*never in the scene/]]) {
+    const editing = flat(readFileSync(join(ROOT, 'skills', `arkitect-${engine}`, 'references', 'editing.md'), 'utf8'));
+    assert(said.test(editing), `${engine}: references/editing.md does not say a plain file stays plain for a named product`);
+  }
   for (const engine of ['drawio', 'excalidraw']) {
     const skill = readFileSync(join(ROOT, 'skills', `learn-${engine}-style`, 'SKILL.md'), 'utf8');
     assert(!/maintaining the shipped|--out references\//i.test(skill), `learn-${engine}-style still tells an agent to rebuild the shipped record`);
