@@ -1586,6 +1586,89 @@ test('validate warns once on an edge label that lies over a node (#473)', () => 
   }
 });
 
+// A label whose only collision was a boundary's border never started the search
+// along its run, and validate had no check for it: fifteen sat on borders in the
+// committed examples (#475).
+test('an edge label moves off a boundary border its run has room beside (#475)', () => {
+  const spec = (nested) => ({
+    boundaries: [{ id: 'platform', label: 'Data platform' }, ...(nested ? [{ id: 'pipe', label: 'Pipeline', parent: 'platform' }] : [])],
+    nodes: [{ id: 'apps', label: 'Source apps' }, { id: 'api', label: 'Ingest API', col: 1, parent: nested ? 'pipe' : 'platform' }],
+    edges: [{ from: 'apps', to: 'api', label: 'events' }],
+  });
+  const parts = (scene) => ({
+    label: scene.elements.find((el) => el.text === 'events'),
+    boxes: scene.elements.filter((el) => el.type === 'rectangle' && el.customData?.arkitect?.boundary),
+  });
+  const across = (t, b) => t.x < b.x && b.x < t.x + t.width || t.x < b.x + b.width && b.x + b.width < t.x + t.width;
+  const two = parts(builder.buildDiagram(spec(true), { seed: 1 }).scene);
+  eq(two.boxes.length, 2, 'two borders');
+  eq(two.boxes.filter((b) => across(two.label, b)).length, 0, `clear of both: label x ${two.label.x}, borders at ${two.boxes.map((b) => b.x)}`);
+  const one = parts(builder.buildDiagram(spec(false), { seed: 1 }).scene);
+  eq(`${one.label.x},${one.label.y}`, '184,20', 'a label already clear stays at the middle of its run');
+
+  // A 35px gap between two stacked boundaries holds a 20px label by a few
+  // pixels, and half a pixel of rounding put it back on the lower border.
+  const stacked = builder.buildDiagram({
+    boundaries: [{ id: 'up', label: 'Up' }, { id: 'down', label: 'Down' }],
+    layout: { rowPitch: 267 },
+    nodes: [{ id: 'a', label: 'A', parent: 'up' }, { id: 'b', label: 'B', row: 1, parent: 'down' }],
+    edges: [{ from: 'a', to: 'b', label: 'fails checks' }],
+  }, { seed: 1 }).scene;
+  const t = stacked.elements.find((el) => el.text === 'fails checks');
+  const [up, down] = stacked.elements.filter((el) => el.type === 'rectangle' && el.customData?.arkitect?.boundary);
+  assert(t.y >= up.y + up.height && t.y + t.height <= down.y, `between them: ${t.y}..${t.y + t.height} in ${up.y + up.height}..${down.y}`);
+});
+
+test('validate warns where an edge label lies across a boundary border, built or moved by hand (#475)', () => {
+  const over = (r) => r.warnings.filter((w) => w.includes('lies across the border of'));
+  const spec = (kind, label = 'events') => ({
+    boundaries: [{ id: 'platform', kind, label: 'Data platform' }],
+    nodes: [{ id: 'apps', label: 'Source apps' }, { id: 'api', label: 'Ingest API', col: 1, parent: 'platform' }],
+    edges: [{ from: 'apps', to: 'api', label }],
+  });
+  for (const kind of ['scope', 'frame']) {
+    // 100px of label in 106px between the node and the border: no spot clear.
+    const built = builder.buildDiagram(spec(kind, 'order events'), { seed: 1 });
+    const w = over(validator.validateScene(built.scene));
+    eq(w.length, 1, `${kind}, no room along the run: ${w}`);
+    assert(w[0].includes('(edge "apps->api")') && w[0].includes('(boundary "platform")'), w[0]);
+    assert(/two lines/.test(w[0]) && /colPitch/.test(w[0]), 'it says what to do');
+    assert(!w[0].includes('order events'), 'prints ids, never a label');
+    // Two lines fit.
+    eq(over(validator.validateScene(builder.buildDiagram(spec(kind, 'order\nevents'), { seed: 1 }).scene)).length, 0, `${kind}: two lines are clear`);
+
+    // Moved onto the border by hand, as an editor leaves it.
+    const { scene } = builder.buildDiagram(spec(kind), { seed: 1 });
+    eq(over(validator.validateScene(scene)).length, 0, `${kind}: built clear`);
+    const box = scene.elements.find((el) => el.customData?.arkitect?.boundary === 'platform' && el.type !== 'text');
+    const t = scene.elements.find((el) => el.text === 'events');
+    t.x = box.x - t.width / 2;
+    const moved = validator.validateScene(scene);
+    eq(over(moved).length, 1, `${kind}: moved by hand`);
+    eq(moved.info.labelsOverBorders, 1, 'counted');
+    t.x = box.x + box.width / 2;
+    eq(over(validator.validateScene(scene)).length, 0, `${kind}: wholly inside is no warning`);
+    t.x = box.x - t.width / 2;
+    for (const el of scene.elements) if (el.customData) delete el.customData.arkitect;
+    eq(over(validator.validateScene(scene)).length, 0, 'an untagged scene keeps today\'s behaviour');
+  }
+  const many = { boundaries: [], nodes: [], edges: [] };
+  for (let i = 0; i < 11; i++) {
+    many.boundaries.push({ id: `s${i}` });
+    many.nodes.push({ id: `a${i}`, label: 'A', row: i * 2 }, { id: `b${i}`, label: 'B', col: 1, row: i * 2, parent: `s${i}` });
+    many.edges.push({ from: `a${i}`, to: `b${i}`, label: 'order events' });
+  }
+  const capped = validator.validateScene(builder.buildDiagram(many, { seed: 1 }).scene);
+  eq(over(capped).length, 10, 'capped at ten');
+  eq(capped.info.labelsOverBorders, 11, 'counted in full');
+
+  for (const f of readdirSync(join(SKILL, 'assets', 'templates')).filter((n) => n.endsWith('.excalidraw'))) {
+    const r = validator.validateScene(JSON.parse(readFileSync(join(SKILL, 'assets', 'templates', f), 'utf8')));
+    eq(over(r).join(' | '), '', f);
+    eq(r.info.labelsOverBorders, 0, `${f} counts none`);
+  }
+});
+
 // "Assumption: one region" is the note both skills ask for on every drawing, and
 // its last word is a boundary word. The build leaves a note out of the
 // boundary-name and product-name checks; validate decided what was plain from

@@ -449,6 +449,23 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
       + 'shorten the label, or widen the gap between the nodes with a fractional `col` or a larger `layout.colPitch`');
   }
 
+  // An edge label on a boundary's border belongs to neither side of it, and the
+  // reader has to guess which line it names. The builder slides one off when its
+  // run has a clear spot; this reports the rest, and one moved by hand, as
+  // Draw.io's validate does (#475).
+  const borders = live.filter((el) => ['rectangle', 'frame', 'magicframe'].includes(el.type)
+    && typeof tagOf(el)?.boundary === 'string' && !(el.type === 'rectangle' && el.strokeColor === 'transparent'));
+  let labelsOverBorders = 0;
+  for (const t of live.filter((el) => el.type === 'text' && !el.containerId && typeof tagOf(el)?.edge === 'string')) {
+    const a = elementBox(t);
+    const on = borders.filter((r) => crossesBorder(a, elementBox(r)));
+    if (!on.length) continue;
+    labelsOverBorders++;
+    if (labelsOverBorders > 10) continue;
+    warnings.push(`edge label ${who(t.id)} lies across the border of ${on.slice(0, 3).map((r) => who(r.id)).join(' and ')}; `
+      + 'break the label onto two lines or shorten it, or widen the gap between the columns with a larger `layout.colPitch`');
+  }
+
   let tight = 0;
   for (const el of live) {
     if (el.type !== 'text' || !el.containerId) continue;
@@ -528,6 +545,7 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
   info.sharedRuns = trunks.length;
   info.textCrossings = through.length;
   info.labelsOverNodes = labelsOverNodes;
+  info.labelsOverBorders = labelsOverBorders;
   info.canvas = { width: Math.round(view.width), height: Math.round(view.height) };
   // Off-palette colour is legal Excalidraw and sometimes correct - a brand
   // colour in a traced logo, for one - so it is reported, never failed.
@@ -697,6 +715,14 @@ export function sharedRuns(elements) {
 }
 
 const pointIn = (p, b) => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+
+// Whether a box lies across a boundary's drawn edge, not wholly inside or
+// outside it. The builder keeps edge labels off that edge by the same test (#475).
+export function crossesBorder(box, r) {
+  const corners = [[r.x, r.y], [r.x + r.width, r.y], [r.x + r.width, r.y + r.height], [r.x, r.y + r.height]]
+    .map(([x, y]) => ({ x, y }));
+  return corners.some((p, i) => segmentHitsBox(p, corners[(i + 1) % 4], box));
+}
 
 // Liang-Barsky against the box shrunk by a pixel, so a line that only grazes
 // an edge does not count.

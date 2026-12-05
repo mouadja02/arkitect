@@ -5,9 +5,9 @@
   "elements": [
     {
       "id": "0v0T02nHA1m0uek5WdLai",
-      "x": 192,
+      "x": 212,
       "y": 133,
-      "width": 1490,
+      "width": 1570,
       "height": 502,
       "angle": 0,
       "strokeColor": "#1971c2",
@@ -37,13 +37,13 @@
       "customData": {
         "arkitect": {
           "boundary": "platform",
-          "built": "1Ced_Z2F"
+          "built": "4AkaTNI6"
         }
       }
     },
     {
       "id": "Yd7UkqE04f7DW-0PwcmHq",
-      "x": 206,
+      "x": 226,
       "y": 145,
       "width": 145.39999999999998,
       "height": 25,
@@ -88,9 +88,9 @@
     },
     {
       "id": "jidJN1k80WqJ5CHCyZ-nU",
-      "x": 226,
+      "x": 246,
       "y": 179,
-      "width": 1148,
+      "width": 1208,
       "height": 406,
       "angle": 0,
       "strokeColor": "#6741d9",
@@ -121,13 +121,13 @@
         "arkitect": {
           "boundary": "pipeline",
           "parent": "platform",
-          "built": "e99h4tnC"
+          "built": "90RBAkQp"
         }
       }
     },
     {
       "id": "a05zy1sB93fZBuCtxzvaT",
-      "x": 240,
+      "x": 260,
       "y": 191,
       "width": 167.70000000000005,
       "height": 25,
@@ -173,7 +173,7 @@
     },
     {
       "id": "TNQ79KVECyYPJ0T5hbrWP",
-      "x": 1799.6,
+      "x": 1919.6,
       "y": 5,
       "width": 100.79999999999995,
       "height": 125,
@@ -209,7 +209,7 @@
       "customData": {
         "arkitect": {
           "node": "user",
-          "built": "_VwbN3BO"
+          "built": "bJxWK9K1"
         },
         "arkitectSpec": {
           "_comment": "Worked example of the build-diagram.mjs spec. Deliberately generic - no customer material, no cloud vendor - so it can be copied as a starting point for any system. Every node kind, every connector kind and an auto-generated legend appear at least once.",
@@ -224,7 +224,7 @@
           "layout": {
             "originX": 0,
             "originY": 0,
-            "colPitch": 300,
+            "colPitch": 320,
             "rowPitch": 230
           },
           "boundaries": [
@@ -420,7 +420,7 @@
     },
     {
       "id": "MCblzSNqiwMudx-PwJUaP",
-      "x": 1836.5,
+      "x": 1956.5,
       "y": 5,
       "width": 27,
       "height": 27,
@@ -451,13 +451,13 @@
       "customData": {
         "arkitect": {
           "node": "user",
-          "built": "AH-AwupX"
+          "built": "s9KfzckD"
         }
       }
     },
     {
       "id": "kIQDn3P-tZTr87s617HC3",
-      "x": 1850,
+      "x": 1970,
       "y": 32,
       "width": 0,
       "height": 36,
@@ -509,7 +509,7 @@
     },
     {
       "id": "g7tKr8I_KYHZUqgiEz2RK",
-      "x": 1799.6,
+      "x": 1919.6,
       "y": 42.8,
       "width": 100.80000000000001,
       "height": 0,
@@ -561,7 +561,7 @@
     },
     {
       "id": "SJpjUHJETrpHghNyQ-93A",
-      "x": 1806.8,
+      "x": 1926.8,
       "y": 68,
       "width": 86.39999999999999,
       "height": 28.8,
@@ -621,7 +621,7 @@
     },
     {
       "id": "_Vu3GQ3yyOGJaiS4T63oq",
-      "x": 1806,
+      "x": 1926,
       "y": 105,
       "width": 88.24,
       "height": 25,
@@ -839,7 +839,7 @@
     },
     {
       "id": "lZnky3ZwtPK5Y9gpbHwox",
-      "x": 260,
+      "x": 280,
       "y": 235,
       "width": 180,
       "height": 90,
@@ -883,13 +883,13 @@
         "arkitect": {
           "node": "gateway",
           "parent": "pipeline",
-          "built": "_jvkxlSF"
+          "built": "vqk40PHs"
         }
       }
     },
     {
       "id": "yxOUvCPDT7UaqJpyqeGa6",
-      "x": 305.76,
+      "x": 325.76,
       "y": 270,
       "width": 88.47999999999999,
       "height": 20,
@@ -933,7 +933,7 @@
     },
     {
       "id": "-mMonm6X6DcPAgdyTz6bL",
-      "x": 560,
+      "x": 600,
       "y": 235,
       "width": 180,
       "height": 90,
@@ -975,13 +975,13 @@
         "arkitect": {
           "node": "bus",
           "parent": "pipeline",
-          "built": "TajI-Acw"
+          "built": "kH1CuyJk"
         }
       }
     },
     {
       "id": "X9pgfCZMjCjVjOIRTSolF",
-      "x": 610.84,
+      "x": 650.84,
       "y": 270,
       "width": 78.32000000000001,
       "height": 20,
@@ -1025,7 +1025,7 @@
     },
     {
       "id": "yiNfAJWl_YmhZZEmpgCUF",
-      "x": 875,
+      "x": 935,
       "y": 225,
       "width": 150,
       "height": 110,
@@ -1071,13 +1071,13 @@
         "arkitect": {
           "node": "check",
           "parent": "pipeline",
-          "built": "DQWBSDTp"
+          "built": "N5_ScdNN"
         }
       }
     },
     {
       "id": "6fzfBQ7DW13Zw0nLDLoeg",
-      "x": 922.392,
+      "x": 982.392,
       "y": 260,
       "width": 55.215999999999994,
       "height": 40,
@@ -1121,7 +1121,7 @@
     },
     {
       "id": "ox0F4jW3gWX0k2O5avISU",
-      "x": 860,
+      "x": 920,
       "y": 465,
       "width": 180,
       "height": 90,
@@ -1163,13 +1163,13 @@
         "arkitect": {
           "node": "dlq",
           "parent": "pipeline",
-          "built": "C4XmGxgr"
+          "built": "3R9kXod_"
         }
       }
     },
     {
       "id": "geVts_E_SGYqYhXt6vGUS",
-      "x": 876.664,
+      "x": 936.664,
       "y": 500,
       "width": 146.672,
       "height": 20,
@@ -1213,7 +1213,7 @@
     },
     {
       "id": "DEVaSqOCpj_zYflpEoXQw",
-      "x": 1160,
+      "x": 1240,
       "y": 235,
       "width": 180,
       "height": 90,
@@ -1263,13 +1263,13 @@
         "arkitect": {
           "node": "transform",
           "parent": "pipeline",
-          "built": "B3KOIUA0"
+          "built": "F1Q8ue5t"
         }
       }
     },
     {
       "id": "w4-20caN5vDP1oxAplDOC",
-      "x": 1177.088,
+      "x": 1257.088,
       "y": 270,
       "width": 145.82399999999998,
       "height": 20,
@@ -1313,7 +1313,7 @@
     },
     {
       "id": "s0ee-wE9HNikmGXqsWht9",
-      "x": 1475,
+      "x": 1575,
       "y": 220,
       "width": 150,
       "height": 155,
@@ -1354,13 +1354,13 @@
         "arkitect": {
           "node": "warehouse",
           "parent": "platform",
-          "built": "UOnhGMYY"
+          "built": "IBngIyUh"
         }
       }
     },
     {
       "id": "3IxFjXKGMajI8VDcMWAo9",
-      "x": 1475,
+      "x": 1575,
       "y": 220,
       "width": 150,
       "height": 120,
@@ -1529,7 +1529,7 @@
     },
     {
       "id": "yjP4DEDZ0qSXcYlevstDc",
-      "x": 1475,
+      "x": 1575,
       "y": 220,
       "width": 150,
       "height": 33.6,
@@ -1561,13 +1561,13 @@
         "arkitect": {
           "node": "warehouse",
           "parent": "platform",
-          "built": "jMncWML4"
+          "built": "oJS50Ix9"
         }
       }
     },
     {
       "id": "2tN9t6K_BdJnEnHHVcRnF",
-      "x": 1452,
+      "x": 1552,
       "y": 350,
       "width": 196.2,
       "height": 25,
@@ -1614,7 +1614,7 @@
     },
     {
       "id": "8EZz9FoQ9IElHqTBWXvxj",
-      "x": 1475,
+      "x": 1575,
       "y": 450,
       "width": 150,
       "height": 155,
@@ -1655,13 +1655,13 @@
         "arkitect": {
           "node": "cache",
           "parent": "platform",
-          "built": "ruN-KbL_"
+          "built": "DgLnhjcN"
         }
       }
     },
     {
       "id": "QMYGCZDoKTc3j9XXgTYlc",
-      "x": 1475,
+      "x": 1575,
       "y": 450,
       "width": 150,
       "height": 120,
@@ -1830,7 +1830,7 @@
     },
     {
       "id": "RkCJPnWD7CF2LIvlvOrW9",
-      "x": 1475,
+      "x": 1575,
       "y": 450,
       "width": 150,
       "height": 33.6,
@@ -1862,13 +1862,13 @@
         "arkitect": {
           "node": "cache",
           "parent": "platform",
-          "built": "wEoJ0gz0"
+          "built": "utyXlofr"
         }
       }
     },
     {
       "id": "QVRqAQ-bTrvTs-sFqReY-",
-      "x": 1485,
+      "x": 1585,
       "y": 580,
       "width": 130.14,
       "height": 25,
@@ -1915,7 +1915,7 @@
     },
     {
       "id": "-tZKxV1PxLrBXSZtFcdNt",
-      "x": 1760,
+      "x": 1880,
       "y": 235,
       "width": 180,
       "height": 90,
@@ -1956,13 +1956,13 @@
       "customData": {
         "arkitect": {
           "node": "bi",
-          "built": "-KY_gTTP"
+          "built": "8Rm6wKob"
         }
       }
     },
     {
       "id": "K5pyUUIY1pOpmX-cy4lsp",
-      "x": 1803.96,
+      "x": 1923.96,
       "y": 270,
       "width": 92.08,
       "height": 20,
@@ -2005,7 +2005,7 @@
     },
     {
       "id": "62rcNN2IOlB6w2lS7MqGu",
-      "x": 1760,
+      "x": 1880,
       "y": 465,
       "width": 180,
       "height": 90,
@@ -2044,13 +2044,13 @@
       "customData": {
         "arkitect": {
           "node": "api",
-          "built": "FWXrsEAj"
+          "built": "FJdaLYjU"
         }
       }
     },
     {
       "id": "tj4RRWvorB50PmMKUFKlQ",
-      "x": 1800.312,
+      "x": 1920.312,
       "y": 500,
       "width": 99.376,
       "height": 20,
@@ -2093,7 +2093,7 @@
     },
     {
       "id": "4U5cf_a6haBXeUhn_UAtD",
-      "x": 180,
+      "x": 200,
       "y": 695,
       "width": 340,
       "height": 90,
@@ -2128,13 +2128,13 @@
       "customData": {
         "arkitect": {
           "node": "note",
-          "built": "CK1_1sIm"
+          "built": "FsSu2t1b"
         }
       }
     },
     {
       "id": "4zq_AvBKgOk1W9HAgpqVB",
-      "x": 192,
+      "x": 212,
       "y": 707,
       "width": 300.55999999999995,
       "height": 60,
@@ -2177,7 +2177,7 @@
     },
     {
       "id": "vPNBC_UUNTJ1Ry8ZxKik6",
-      "x": 1850,
+      "x": 1970,
       "y": 138,
       "width": 0,
       "height": 89,
@@ -2248,7 +2248,7 @@
       "id": "J5dE_jvo13nn87QII_0nt",
       "x": 148,
       "y": 280,
-      "width": 104,
+      "width": 124,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2276,7 +2276,7 @@
           0
         ],
         [
-          104,
+          124,
           0
         ]
       ],
@@ -2315,7 +2315,7 @@
     },
     {
       "id": "bwYpaTko9p0wpH5WwByKL",
-      "x": 174,
+      "x": 156,
       "y": 250,
       "width": 51.072,
       "height": 20,
@@ -2358,9 +2358,9 @@
     },
     {
       "id": "TvnURfcQiCRtiIQIwycK6",
-      "x": 448,
+      "x": 468,
       "y": 280,
-      "width": 104,
+      "width": 124,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2388,7 +2388,7 @@
           0
         ],
         [
-          104,
+          124,
           0
         ]
       ],
@@ -2427,9 +2427,9 @@
     },
     {
       "id": "vFSIWaJfXPI77V7de6c2k",
-      "x": 748,
+      "x": 788,
       "y": 280,
-      "width": 119,
+      "width": 139,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2457,7 +2457,7 @@
           0
         ],
         [
-          119,
+          139,
           0
         ]
       ],
@@ -2496,7 +2496,7 @@
     },
     {
       "id": "m8HmPHtcFvXTo5HxwSfcL",
-      "x": 950,
+      "x": 1010,
       "y": 343,
       "width": 0,
       "height": 114,
@@ -2565,7 +2565,7 @@
     },
     {
       "id": "9TtWlE5pbocGoAxJBCFpH",
-      "x": 964,
+      "x": 1024,
       "y": 390,
       "width": 64.56,
       "height": 20,
@@ -2608,9 +2608,9 @@
     },
     {
       "id": "cZvIZ5-lpyaC9yxbb0e5T",
-      "x": 1033,
+      "x": 1093,
       "y": 266,
-      "width": 119,
+      "width": 139,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1971c2",
@@ -2638,7 +2638,7 @@
           0
         ],
         [
-          119,
+          139,
           0
         ]
       ],
@@ -2677,7 +2677,7 @@
     },
     {
       "id": "JPM4cagAZ8TuTtfqhJF3v",
-      "x": 1075,
+      "x": 1145,
       "y": 236,
       "width": 35.855999999999995,
       "height": 20,
@@ -2720,9 +2720,9 @@
     },
     {
       "id": "_HdD6fF88WshYfjhfupH7",
-      "x": 1348,
+      "x": 1428,
       "y": 266,
-      "width": 119,
+      "width": 139,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2750,7 +2750,7 @@
           0
         ],
         [
-          119,
+          139,
           0
         ]
       ],
@@ -2789,9 +2789,9 @@
     },
     {
       "id": "I9eBZXYJZMrNUj8qdxW9y",
-      "x": 1348,
+      "x": 1428,
       "y": 294,
-      "width": 119,
+      "width": 139,
       "height": 216,
       "angle": 0,
       "strokeColor": "#2f9e44",
@@ -2819,15 +2819,15 @@
           0
         ],
         [
-          52,
+          62,
           0
         ],
         [
-          52,
+          62,
           216
         ],
         [
-          119,
+          139,
           216
         ]
       ],
@@ -2866,7 +2866,7 @@
     },
     {
       "id": "azpVxpRqnTQb3D-2Nadp3",
-      "x": 1414,
+      "x": 1504,
       "y": 400,
       "width": 93.904,
       "height": 20,
@@ -2909,9 +2909,9 @@
     },
     {
       "id": "fsbt0UzyK6QuXS9zOSkUa",
-      "x": 1633,
+      "x": 1733,
       "y": 280,
-      "width": 119,
+      "width": 139,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -2939,7 +2939,7 @@
           0
         ],
         [
-          119,
+          139,
           0
         ]
       ],
@@ -2978,9 +2978,9 @@
     },
     {
       "id": "IFHQk5u8MFctaST5AkEXm",
-      "x": 1633,
+      "x": 1733,
       "y": 510,
-      "width": 119,
+      "width": 139,
       "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -3008,7 +3008,7 @@
           0
         ],
         [
-          119,
+          139,
           0
         ]
       ],
@@ -3047,9 +3047,9 @@
     },
     {
       "id": "UCEKnxE-GMZXkZTW2cqvr",
-      "x": 1048,
+      "x": 1108,
       "y": 510,
-      "width": 104,
+      "width": 124,
       "height": 216,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -3077,15 +3077,15 @@
           0
         ],
         [
-          52,
+          62,
           0
         ],
         [
-          52,
+          62,
           -216
         ],
         [
-          104,
+          124,
           -216
         ]
       ],
@@ -3124,7 +3124,7 @@
     },
     {
       "id": "ny6xqnwBF1o6CD2_9z9Pm",
-      "x": 1114,
+      "x": 1184,
       "y": 392,
       "width": 45.904,
       "height": 20,
@@ -3219,7 +3219,7 @@
           "layout": {
             "originX": 0,
             "originY": 0,
-            "colPitch": 300,
+            "colPitch": 320,
             "rowPitch": 230
           },
           "boundaries": [
@@ -3415,7 +3415,7 @@
     },
     {
       "id": "uX9jz0JSmPc9gurrRgl6D",
-      "x": 2030,
+      "x": 2150,
       "y": 5,
       "width": 64.6,
       "height": 25,
@@ -3460,7 +3460,7 @@
     },
     {
       "id": "z5NI7cGTg3UwGiAeVLMwb",
-      "x": 2030,
+      "x": 2150,
       "y": 49,
       "width": 70,
       "height": 0,
@@ -3512,7 +3512,7 @@
     },
     {
       "id": "pVrESN0lssGr37oeViBoC",
-      "x": 2116,
+      "x": 2236,
       "y": 39,
       "width": 132.96,
       "height": 20,
@@ -3557,7 +3557,7 @@
     },
     {
       "id": "rRxGv8tdv3qvPe1mUQbSc",
-      "x": 2030,
+      "x": 2150,
       "y": 89,
       "width": 70,
       "height": 0,
@@ -3609,7 +3609,7 @@
     },
     {
       "id": "Fj1KBQfV8B6Ll3oPzz5Fh",
-      "x": 2116,
+      "x": 2236,
       "y": 79,
       "width": 92.048,
       "height": 20,
@@ -3654,7 +3654,7 @@
     },
     {
       "id": "XzOOLV-bjhojTlVCUPSLh",
-      "x": 2030,
+      "x": 2150,
       "y": 129,
       "width": 70,
       "height": 0,
@@ -3706,7 +3706,7 @@
     },
     {
       "id": "ig78jnBt6q_1G0Lntgpn8",
-      "x": 2116,
+      "x": 2236,
       "y": 119,
       "width": 94.38400000000001,
       "height": 20,
@@ -3751,7 +3751,7 @@
     },
     {
       "id": "GVNbhAHbeYim2AoEx-WeD",
-      "x": 2030,
+      "x": 2150,
       "y": 169,
       "width": 70,
       "height": 0,
@@ -3803,7 +3803,7 @@
     },
     {
       "id": "B8Oo2B-VCTIwBshR1bBi1",
-      "x": 2116,
+      "x": 2236,
       "y": 159,
       "width": 137.82399999999998,
       "height": 20,
@@ -3848,7 +3848,7 @@
     },
     {
       "id": "xCvMdYJW0nZZLZ1Q9D3oL",
-      "x": 2030,
+      "x": 2150,
       "y": 209,
       "width": 70,
       "height": 0,
@@ -3900,7 +3900,7 @@
     },
     {
       "id": "Apvr7pEUypLKESVWZfPSu",
-      "x": 2116,
+      "x": 2236,
       "y": 199,
       "width": 103.47200000000001,
       "height": 20,
@@ -3945,7 +3945,7 @@
     },
     {
       "id": "jegPOUImIuxHpznEpTNc2",
-      "x": 2030,
+      "x": 2150,
       "y": 249,
       "width": 70,
       "height": 0,
@@ -3997,7 +3997,7 @@
     },
     {
       "id": "aWNCfUH8o7UjstCeu3LxD",
-      "x": 2116,
+      "x": 2236,
       "y": 239,
       "width": 147.74399999999997,
       "height": 20,
