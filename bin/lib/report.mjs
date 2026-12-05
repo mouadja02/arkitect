@@ -209,10 +209,11 @@ export function report(argv, { stdin = () => readFileSync(0, 'utf8'), log = cons
   }
   const found = checkReport(text, { viewed: Boolean(parsed.options['png-viewed']) });
   if (!found.length) {
-    log('report ok: every heading present, nothing describing an unseen render, no warning excused, no hosted-editor link');
+    log('report ok: every heading present, nothing describing an unseen render, no warning excused, no hosted-editor link.'
+      + ' Now put this whole report in your final reply, not only in the file.');
     return 0;
   }
-  log(`report: ${found.length} problem${found.length > 1 ? 's' : ''}. Fix each, then write the whole report again:`);
+  log(`report: ${found.length} problem${found.length > 1 ? 's' : ''}. Fix each, check it again, then put the whole report in your final reply, not only in the file:`);
   for (const p of found) log(`- ${p}`);
   return 1;
 }

@@ -3388,6 +3388,8 @@ test('the report check sends back a report missing headings, or one describing a
     const sent = JSON.parse(respond({ hook_event_name: 'Stop', transcript_path: transcript, last_assistant_message: bad }));
     eq(sent.decision, 'block', 'sent back');
     assert(/Render says "Layout"/.test(sent.reason), sent.reason);
+    // "Write the whole report again" was read as "rewrite the saved file" (#517).
+    assert(/Put the whole report in your reply/.test(sent.reason) && !/report again/.test(sent.reason), `the message names the reply: ${sent.reason}`);
     eq(respond({ hook_event_name: 'Stop', transcript_path: transcript, last_assistant_message: bad, stop_hook_active: true }), null, 'once');
     writeFileSync(transcript, use('Read', { file_path: 'o.drawio' }));
     eq(respond({ hook_event_name: 'Stop', transcript_path: transcript, last_assistant_message: bad }), null, 'no build, no check');
@@ -3801,6 +3803,8 @@ test('arkitect report checks a saved report like the Stop hook, and every adapte
     const unseen = say([join(dir, 'good.md')]);
     eq(unseen.code, 1, 'the same report without --png-viewed describes a picture');
     assert(/not told a PNG was looked at \(--png-viewed\)/.test(unseen.out), unseen.out);
+    assert(/final reply/.test(unseen.out) && !/report again/.test(unseen.out), `a failing check says where the report goes: ${unseen.out}`);
+    assert(/final reply/.test(say([join(dir, 'good.md'), '--png-viewed']).out), 'a passing check says where the report goes');
     const sent = say(['-', '--png-viewed'], bad);
     eq(sent.code, 1, 'from stdin');
     assert(/no File, Assumptions, Icons, Validation, Render, Deviations headings/.test(sent.out) && /app\.diagrams\.net/.test(sent.out), sent.out);
@@ -4003,6 +4007,8 @@ test('the report step on every reading path names report --draft in place of cop
     assert(/arkitect\.mjs report --draft <\w+> --spec <spec>/.test(flat), `${name}: does not name report --draft`);
     assert(!/with every id it (gives|names)/.test(flat), `${name}: still asks for each warning's ids by hand`);
     assert(/each defect seen and left,? by page/.test(flat), `${name}: lost the defects seen in the render`);
+    // The report went into a saved file and the reply was a summary pointing at it (#517).
+    assert(/final reply (holds|carries) the whole report, not (a pointer to )?(only )?(a |the )?saved file/.test(flat), `${name}: does not say the reply holds the whole report`);
   }
 });
 

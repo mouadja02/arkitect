@@ -122,7 +122,8 @@ the report.
    `draw.io`) belongs in a reply about the user's diagram: offering one in a
    closing sentence is the same act as opening it there.
 
-9. **Report.** Write all seven headings out first, in order, then fill them in.
+9. **Report.** Your final reply holds the whole report, not a pointer to a saved
+   file. Write all seven headings out first, in order, then fill them in.
    Each one appears even where it is a single line:
 
    **File** · **Engine** · **Assumptions** · **Icons** · **Validation** · **Render** · **Deviations**
