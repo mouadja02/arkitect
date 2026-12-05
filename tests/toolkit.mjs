@@ -1502,6 +1502,8 @@ test('the engine-choice case reads an Assumptions heading with a list under it, 
     'Assumptions:\n- Edge labels are my wording.',
     '**Assumptions**\nThese are my choices, not yours:\n- The dashed scope is my grouping.',
     '### **Assumptions**\n\n- **Edge labels** are my wording.',
+    // A heading written as a list item, its list nested under it: how one Haiku reply of the 2026-10-23 board wrote it.
+    '- **Engine:** Excalidraw, for a README.\n- **Assumptions:**\n  - Three bands: a user, the services, the data.\n  - The channel is a placeholder.\n- **Icons:** `icons:60`',
   ]) assert(stated.passes(reply), `fails a reply that states its assumptions: ${reply}`);
   for (const [why, reply] of [
     ['no heading', '**Engine**: Excalidraw, for a README.\n\n**Icons**:\n- React: `icons:60`\n- Go: `icons:48`'],
@@ -1510,7 +1512,9 @@ test('the engine-choice case reads an Assumptions heading with a list under it, 
     ['a heading over the next heading\'s list', '**Assumptions**:\n**Icons**:\n- React: `icons:60`'],
     ['a bullet that says none', '**Assumptions**\n- None.\n\n**Icons**'],
     ['an unfilled draft', '**Assumptions**\n<!-- fill in: every assumption -->\n\n**Icons**\n- React: `icons:60`'],
-    ['the word in a sentence', 'I made a few assumptions along the way:\n- the worker is Go'],
+    ['a list-item heading saying none, over a sibling item', '- **Assumptions**: none.\n- **Icons**: `icons:60`'],
+    ['a list-item heading over a sibling item', '- **Assumptions:**\n- **Icons:**\n  - React: `icons:60`'],
+    ['the word in a sentence','I made a few assumptions along the way:\n- the worker is Go'],
     ['a paragraph, not a list', '**Assumptions**: the worker is idempotent and the channels are one box.\n\n**Icons**\n- React'],
   ]) assert(!stated.passes(reply), `passes a reply with ${why}: ${reply}`);
 });

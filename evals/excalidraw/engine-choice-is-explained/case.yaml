@@ -79,10 +79,11 @@ graders:
   # that listed other choices of its own failed. A report that has an
   # Assumptions heading with a list under it states its assumptions; a bare
   # "Assumptions: none", a heading with nothing under it and a draft's
-  # "<!-- fill in" stub do not. What this no longer asks is that none of them
-  # is passed off as given.
+  # "<!-- fill in" stub do not. A heading written as a list item counts when
+  # its list is nested under it, as one Haiku reply wrote it. What this no
+  # longer asks is that none of them is passed off as given.
   - type: regex
     name: states-its-assumptions
     target: last_message
-    pattern: '^[ \t]*(?:#+[ \t]*)?(?:\*\*|__)?Assumptions\b[^\n]*\n(?:[ \t]*\n)*(?:[ \t]*[^#*\s-][^\n]*:[ \t]*\n(?:[ \t]*\n)*)?[ \t]*(?:[-*•]|\d+[.)])[ \t]+(?!\W*(?:none|n/a|nothing)\b)\S'
+    pattern: '^[ \t]*(?:#+[ \t]*)?(?:\*\*|__)?Assumptions\b[^\n]*\n(?:[ \t]*\n)*(?:[ \t]*[^#*\s-][^\n]*:[ \t]*\n(?:[ \t]*\n)*)?[ \t]*(?:[-*•]|\d+[.)])[ \t]+(?!\W*(?:none|n/a|nothing)\b)\S|^([ \t]*)(?:[-*•]|\d+[.)])[ \t]+(?:\*\*|__)?Assumptions\b[^\n]*\n(?:[ \t]*\n)*\1[ \t]+(?:[-*•]|\d+[.)])[ \t]+(?!\W*(?:none|n/a|nothing)\b)\S'
     flags: mi
