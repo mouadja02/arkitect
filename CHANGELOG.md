@@ -11,6 +11,11 @@ separate file, no naming scheme, no required format beyond that.
 
 ## [Unreleased]
 
+### Changed
+
+- Existing Excalidraw specs now draw library icons solid (#527). The fills a bundled library drew hatched, cross-hatched or zigzag, the AWS squares above all, build `solid` in the same colours; its solid details, strokes and shapes are untouched, and Draw.io is unaffected. `fillStyle` on an icon node, which did nothing, now restyles those fills (`hachure`, `cross-hatch`, `zigzag`), `tokens.fillStyle` does it for every node, and a node that asks where nothing can take it (an embedded mark, a placeholder, a mark drawn solid) is listed in `notes`. Eight marks paint their tile over their own line art (`aws-architecture-icons:136` would have drawn blank); solid, that tile is drawn beneath the lines. `data-platform:8` and `redis-grafana:0` and `:4` lose inner lines when flat; ask them hatched. A scene built earlier changes when its spec is rebuilt.
+- Existing Excalidraw specs now draw the `branch` connector dashed (#448). Solid blue `branch` and solid red `error` were 3 L* apart, one line in a greyscale print and in the legend. The Excalidraw style guide gains a table of every connector kind with its corpus count or a *default* marker, and a test keeps kinds that share a stroke style and width 10 L* apart. An applied style that sets `edgeKinds.branch.strokeStyle` to `solid` keeps it solid. Both committed Excalidraw examples and the README's picture are rebuilt.
+
 ## [2.5.2] — 2026-12-05
 
 ### Added

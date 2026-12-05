@@ -157,9 +157,9 @@ and anything a spec sets itself still wins over an override.
 
 - **Tokens** — roughness, font family and caption size, shape, connector and
   boundary stroke widths, connector colour and routing (`elbow` or `points`),
-  corner rounding, fill style, boundary stroke style, canvas colour, node and
-  icon size, caption gap, grid pitch, and whether an edge label is bound. Values
-  stay in Excalidraw's own vocabulary: stroke widths 1, 2 or 4, font sizes 16,
+  corner rounding, fill style (shapes and library icons), boundary stroke style,
+  canvas colour, node and icon size, caption gap, grid pitch, and whether an edge
+  label is bound. Values stay in Excalidraw's own vocabulary: stroke widths 1, 2 or 4, font sizes 16,
   20, 28 or 36.
 - **Edge kinds** — the colour, stroke style, width and legend meaning of `flow`,
   `async`, `branch`, `error`, `success`, `data` and `light`, and new kinds of

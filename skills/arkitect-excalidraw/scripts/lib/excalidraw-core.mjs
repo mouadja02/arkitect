@@ -558,6 +558,49 @@ export function cloneElements(elements, { groupId = null } = {}) {
   return repairBindings(copies);
 }
 
+// ---------------------------------------------------------------- mark fills
+
+const HATCHED = new Set(['hachure', 'cross-hatch', 'zigzag']);
+const isPainted = (el) => (el.backgroundColor ?? 'transparent') !== 'transparent'
+  && !/^#(?:[0-9a-f]{3}0|[0-9a-f]{6}00)$/i.test(el.backgroundColor);
+// The app fills a line only where it closes on itself.
+const isOpenPath = (el) => (el.type === 'line' || el.type === 'arrow' || el.type === 'freedraw')
+  && !(el.points?.length > 2 && Math.hypot(...el.points.at(-1)) <= 8);
+
+// Draw a library mark's hatched fills as `fillStyle` (#527): many are hatched
+// by their library's own habit, and turn pale when a picture is scaled down.
+// Fills the library drew solid stay solid, and no colour, stroke or shape
+// changes. Returns the elements in drawing order and how many were hatched.
+export function fillMark(elements, fillStyle) {
+  const order = [...elements];
+  let hatched = 0;
+  for (const el of elements) {
+    if (!HATCHED.has(el.fillStyle) || (el.backgroundColor ?? 'transparent') === 'transparent') continue;
+    el.fillStyle = fillStyle;
+    hatched += 1;
+    if (fillStyle !== 'solid' || !isPainted(el) || isOpenPath(el)) continue;
+    // Some marks paint the tile last and let the glyph show through the
+    // hatching; solid, it would bury the glyph. Draw it beneath that line art,
+    // only where that takes it under no other fill.
+    const at = order.indexOf(el);
+    const tile = elementBox(el);
+    const first = order.slice(0, at).findIndex((other) => {
+      const b = elementBox(other);
+      return b.x >= tile.x - 1 && b.y >= tile.y - 1 && b.x + b.width <= tile.x + tile.width + 1
+        && b.y + b.height <= tile.y + tile.height + 1 && b.width * b.height < 0.9 * tile.width * tile.height;
+    });
+    if (first < 0) continue;
+    const jumped = order.slice(first, at).filter((other) => {
+      const b = elementBox(other);
+      return b.x < tile.x + tile.width && tile.x < b.x + b.width && b.y < tile.y + tile.height && tile.y < b.y + b.height;
+    });
+    if (jumped.some(isPainted)) continue;
+    order.splice(at, 1);
+    order.splice(first, 0, el);
+  }
+  return { elements: order, hatched };
+}
+
 // ---------------------------------------------------------------- scene io
 
 export function emptyScene(overrides = {}) {

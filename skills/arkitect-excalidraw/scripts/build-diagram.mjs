@@ -26,7 +26,7 @@ import { dirname } from 'node:path';
 import {
   emptyScene, writeScene, backupExisting, pruneBackups, DEFAULT_KEEP_BACKUPS, reindex,
   rectangle, ellipse, diamond, line, arrow, text, frame, image as imageEl,
-  bindLabel, bindArrow, canBind, cloneElements, bbox, elementBox, translate, scaleElements,
+  bindLabel, bindArrow, canBind, cloneElements, fillMark, bbox, elementBox, translate, scaleElements,
   addFile, newId, newSeed, measureText, wrapText,
   PALETTE, CANVAS_BG, FONT, FONT_FAMILY, STROKE_WIDTH, ROUGHNESS, ROUND, EDGE_POINT,
   normalizeName, parseCliOrExit, exitUsage, readProblem, withSeed, parseSeed, SPEC_KEY, sceneInImage,
@@ -917,6 +917,7 @@ function assemble(spec, style) {
     // `box` stays the shape itself, so arrows anchor on its centre line. Text
     // stacks underneath it, each piece below the last.
     let box = { x, y, width: w, height: h };
+    let restyled = false;            // a hatched library fill took the node's fill style
     let below = null;
     const bottom = () => below ?? box.y + box.height;
     const grow = (extraHeight) => { below = bottom() + extraHeight; };
@@ -964,7 +965,6 @@ function assemble(spec, style) {
         }
         const after = bbox(clone);
         translate(clone, colX(n.col ?? 0) + (L.cell - after.width) / 2 - after.x, y - after.y);
-        produced.push(...clone);
         box = bbox(clone);
         // Kept only when it is bindable and covers the whole mark; see the proxy below.
         anchor = clone.reduce((best, el) => {
@@ -972,7 +972,14 @@ function assemble(spec, style) {
           const bb = elementBox(best);
           return b.width * b.height > bb.width * bb.height ? el : best;
         }, clone[0]);
+        const mark = fillMark(clone, look.fillStyle);
+        produced.push(...mark.elements);
+        restyled = mark.hatched > 0;
         report.icons.push({ node: n.id, ref: resolved.source, kind: resolved.kind, elements: clone.length });
+      }
+
+      if (!restyled && n.fillStyle !== 'solid' && FILL_STYLES.includes(n.fillStyle)) {
+        report.notes.push(`nodes[${i}].fillStyle "${n.fillStyle}" changes nothing: only a library mark drawn hatched takes it, and ${resolved ? resolved.source : 'a placeholder'} is not one`);
       }
 
       // Every icon and every placeholder gets its caption underneath. A

@@ -9,7 +9,7 @@ Offline and deterministic: no network, no Docker, no dependencies. A full run
 took about two minutes on a laptop in October 2026 (#438). It needs a clone;
 the npm package doesn't carry it.
 
-On a fresh clone expect `556 passed, 0 failed, 7 skipped`. The skips need
+On a fresh clone expect `562 passed, 0 failed, 7 skipped`. The skips need
 reference diagrams of your own, listed in `.analysis/sources.local.json`
 ([getting-started.md](getting-started.md#the-local-source-list)).
 
@@ -38,7 +38,7 @@ Every test is named for the case it covers, with the issue it came from, so
 | icons | search and resolution in both engines against the answer keys; generic words, vendor names, title ties, exact ids and refs in either spelling, on-demand entries, lifecycle, identical artwork, and what an unsure search draws (#75, #77, #83, #95, #231, #283, #285, #432, #440, #443) |
 | icon packs | every library loads the way Draw.io reads one; every payload is well-formed; no mark paints only white; every shipped mark is reviewed at the artwork that ships (#33, #72, #73, #81, #85) |
 | icon counts | every count a doc quotes matches the catalog, the library index and the answer keys, the README badge included; the failure names the number to write. The Node badge matches `engines.node`, and the example's node count its spec (#78, #438) |
-| style | an override restyles tokens and kinds, a bad one is ignored whole, `--defaults` ignores it, the shipped record holds no diagram content (#89, #90) |
+| style | an override restyles tokens and kinds, a bad one is ignored whole, `--defaults` ignores it, the shipped record holds no diagram content (#89, #90); library icons draw solid unless hatch is asked for, and Excalidraw connector kinds differ without colour (#527, #448) |
 | safety | backups before every overwrite and retention of six (#35, #49); the style record carries no labels; the redaction check |
 | CLI | strict arguments, one-line errors, every documented command dispatchable, rendering failures never reported as renders, a file handed to the other engine's command named for its engine, `spec` on a picture holding nothing (#37, #116, #157, #479, #493) |
 | packaging | the real `npm pack` tarball ships every bundled asset, no cache and, in a checkout, no file git does not track; its CLI runs from outside the checkout (#38, #496) |

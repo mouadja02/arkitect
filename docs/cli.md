@@ -307,8 +307,16 @@ needs, at any size and on any number of lines, whatever `padTop` asks (#428),
 and a frame holds the edges between its own members, loops and detours and
 their labels included (#427).
 
+**Icon fills.** A library icon's hatched fills build `solid`, in their own
+colours; its solid details, strokes and shapes are untouched. `fillStyle`
+(`hachure`, `cross-hatch` or `zigzag`) on the node draws those fills that way,
+and `tokens.fillStyle` in an applied style does it for every node. A node that
+asks where nothing can take it (an embedded mark, a placeholder, a library mark
+with no hatched fill) is listed in `notes`.
+
 **Edges** take `kind` (`flow`, `async`, `branch`, `error`, `success`, `data`,
-`light`), `label`, and a route:
+`light`; `async`, `branch` and `success` are dashed, `light` dotted), `label`,
+and a route:
 
 | `route` | path |
 |---|---|

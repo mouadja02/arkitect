@@ -86,11 +86,15 @@ Rules:
 
 `fillStyle` in the corpus is **hachure** on 64 of 108 authored shapes, ahead of
 solid at 34 — but nearly all of those are icons from hachure-drawn libraries
-(AWS marks, the dbt and Airflow logos), not boxes anybody chose a fill for. The
-generator therefore fills boxes `solid`, which stays legible when a diagram is
-scaled into a slide, and leaves a traced icon's own hachure alone. This is the
-one place the guide knowingly departs from the top tally; the count is recorded
-in `source-analysis.json` so the disagreement stays visible.
+(AWS marks, the dbt and Airflow logos), not a fill anybody chose. The generator
+therefore fills boxes `solid`, and draws a library icon's hatched fills solid
+too, in their own colours: a flat tile stays legible when a diagram is scaled
+into a slide or a README (#527). A fill a library paints over its own line art,
+in eight bundled marks, is drawn beneath it so the glyph is not buried.
+`fillStyle` (`hachure` or `cross-hatch`) on a node, or `tokens.fillStyle` for
+all of them, brings the hatching back. This is the one place the guide knowingly
+departs from the top tally; the count is recorded in `source-analysis.json` so
+the disagreement stays visible.
 
 ## Shape
 
@@ -154,6 +158,22 @@ Still true, and still the most important thing about generating for Excalidraw:
 
 Any diagram using more than one connector kind gets a legend; the generator adds
 one automatically.
+
+### Connector kinds
+
+What each spec `kind` draws. Two kinds with one stroke style and width are kept
+at least 10 L* (CIE lightness) apart, so a greyscale print still tells them
+apart.
+
+| kind | colour | stroke | width | basis |
+|---|---|---|---|---|
+| `flow` | `#1e1e1e` | solid | 4 | near-black on 90 of 165 connectors, solid on 165 of 165, width 4 on 117 of 165 |
+| `async` | `#1e1e1e` | dashed | 4 | *default*: the corpus draws no dashed connector |
+| `branch` | `#1971c2` | dashed | 4 | *default*: blue is on 8 of 165 connectors, marking the subject under discussion; dashed because solid blue and `error` red are 3 L* apart (#448) |
+| `error` | `#e03131` | solid | 4 | red on 12 of 165 connectors |
+| `success` | `#2f9e44` | dashed | 4 | *default*: green is on 1 of 165 connectors |
+| `data` | `#29b5e8` | solid | 4 | cyan on 26 of 165 connectors |
+| `light` | `#495057` | dotted | 1 | *default*: width 1 is on 2 of 165 connectors, none dotted |
 
 ## Layout
 
