@@ -3664,6 +3664,89 @@ test('the report check counts a build only from what the shell runs, not one quo
   }
 });
 
+// A rebuild loop written to a script and then run built diagrams whose reports
+// went unchecked, since #400 drops a heredoc's body (#410). The body is in the
+// transcript, so a later run of the file it wrote reads it there.
+test('the report check counts a build in a script a heredoc wrote once a later command runs it (#410)', () => {
+  const { sessionOf, respond } = reportHook;
+  const dir = mkdtempSync(join(tmpdir(), 'arkitect-report-'));
+  try {
+    const transcript = join(dir, 't.jsonl');
+    // Each call is a Bash command, or [tool, command].
+    const run = (...calls) => {
+      writeFileSync(transcript, calls.map((call) => {
+        const [name, command] = Array.isArray(call) ? call : ['Bash', call];
+        return JSON.stringify({ message: { role: 'assistant', content: [{ type: 'tool_use', name, input: { command } }] } });
+      }).join('\n'));
+      const seen = sessionOf(transcript);
+      return `${seen.built}|${seen.outs.join()}`;
+    };
+    const build = 'node bin/arkitect.mjs drawio build spec.json --out docs/orders.drawio';
+    const write = (head, body = build) => `${head}\n${body}\nEOF`;
+    const sh = write("cat > rebuild.sh <<'EOF'");
+    const ps = `Set-Content rebuild.ps1 -Value @'\n${build}\n'@`;
+    const built = 'true|orders.drawio';
+    for (const [name, calls] of [
+      ['a later command', [sh, 'bash rebuild.sh']],
+      ['the next line', [`${sh}\nbash rebuild.sh`]],
+      ['the same line', [write("cat > rebuild.sh <<'EOF' && bash rebuild.sh")]],
+      ['redirect after the heredoc', [write("cat <<'EOF' > rebuild.sh"), 'sh rebuild.sh']],
+      ['tee, zsh', [write('tee rebuild.sh <<EOF >/dev/null'), 'zsh rebuild.sh']],
+      ['cat piped to tee', [write("cat <<'EOF' | tee rebuild.sh"), 'bash ./rebuild.sh']],
+      ['run directly', [sh, 'chmod +x rebuild.sh && ./rebuild.sh']],
+      ['an absolute path', [write("cat > /tmp/s/r.sh <<'EOF'"), '/tmp/s/r.sh']],
+      ['source', [sh, 'source rebuild.sh']],
+      ['dot', [sh, '. ./rebuild.sh']],
+      ['shell flags', [sh, 'FOO=1 bash -eu -o pipefail rebuild.sh 2>&1 | tail -5']],
+      ['a loop running it', [sh, 'for i in 1 2; do bash rebuild.sh; done']],
+      ['a quoted variable path', [write('cat > "$SP/r.sh" <<\'EOF\''), 'bash "$SP/r.sh"']],
+      ['a path with a space', [write('cat > "/tmp/Jane Doe/r.sh" <<\'EOF\''), 'bash "/tmp/Jane Doe/r.sh"']],
+      ['appended to', [write("cat > rebuild.sh <<'EOF'", 'set -e'), write("cat >> rebuild.sh <<'EOF'"), 'bash rebuild.sh']],
+      ['tee -a', [write("cat > rebuild.sh <<'EOF'", 'set -e'), write('tee -a rebuild.sh <<EOF'), 'bash rebuild.sh']],
+      ['tabs stripped by <<-', ["cat > r.sh <<-'EOF'\n\t" + build + '\n\tEOF\nbash r.sh']],
+      ['one script running another', [sh, write("cat > all.sh <<'EOF'", 'bash rebuild.sh'), 'bash all.sh']],
+      ['inside bash -c', [sh, 'bash -c "bash rebuild.sh"']],
+      ['in a subshell', [sh, '(bash rebuild.sh)']],
+      ['in a condition', [sh, 'if ./rebuild.sh; then echo ok; fi']],
+      ['CRLF lines', [sh.replaceAll('\n', '\r\n'), 'bash rebuild.sh']],
+      ['written in Bash, run from PowerShell', [sh, ['PowerShell', 'bash rebuild.sh']]],
+      ['Set-Content -Value, pwsh -File', [['PowerShell', ps], ['PowerShell', 'pwsh -NoProfile -ExecutionPolicy Bypass -File rebuild.ps1']]],
+      ['a here-string piped, the call operator', [['PowerShell', `@'\n${build}\n'@ | Set-Content -Path .\\rebuild.ps1 -Encoding utf8`], ['PowerShell', '& .\\rebuild.ps1']]],
+      ['Out-File, run directly', [['PowerShell', `@"\n${build}\n"@ | Out-File -Encoding utf8 rebuild.ps1\n.\\rebuild.ps1`]]],
+      ['-Value before -Path, appended', [['PowerShell', `Add-Content -Value @'\n${build}\n'@ -Path rebuild.ps1`], ['PowerShell', '. .\\rebuild.ps1']]],
+      ['written in PowerShell, run from Bash', [['PowerShell', `Set-Content r.sh -Value @'\n${build}\n'@`], 'bash r.sh']],
+    ]) eq(run(...calls), built, name);
+    eq(run(write("cat > r.sh <<'EOF'", 'for n in a b; do arkitect drawio build $n.json --out out/$n.drawio; done'), 'bash r.sh'),
+      'true|a.drawio,b.drawio', 'the script’s own loop names its files');
+    eq(run(write("cat > r.sh <<'EOF'", 'arkitect drawio build a.json --out "$1"'), 'bash r.sh docs/a.drawio'),
+      'true|*', 'an argument the check does not follow: any file');
+    eq(run(sh, 'bash rebuild.sh && arkitect drawio build b.json --out b.drawio'), 'true|b.drawio,orders.drawio', 'a build beside the run');
+
+    for (const [name, calls] of [
+      ['never run', [sh]],
+      ['run before it is written', ['bash rebuild.sh', sh]],
+      ['run before it is written, one command', [`bash rebuild.sh\n${sh}`]],
+      ['read, not run', [sh, 'cat rebuild.sh && grep -n out ./rebuild.sh && chmod +x rebuild.sh && git add rebuild.sh']],
+      ['a syntax check', [sh, 'bash -n rebuild.sh']],
+      ['a run only quoted', [sh, 'echo "bash rebuild.sh" >> notes.txt && git commit -m "run ./rebuild.sh"']],
+      ['another script', [sh, 'bash other.sh && ./other/rebuild.sh']],
+      ['rewritten without the build', [sh, write("cat > rebuild.sh <<'EOF'", 'echo done'), 'bash rebuild.sh']],
+      ['a build only quoted in the script', [write("cat > r.sh <<'EOF'", `echo "${build}"`), 'bash r.sh']],
+      ['node runs it', [write("cat > t.mjs <<'EOF'", `const c = '${build}';`), 'node t.mjs']],
+      ['a node shebang', [write("cat > t.mjs <<'EOF'", `#!/usr/bin/env node\n// ${build}`), './t.mjs']],
+      ['a script that runs itself', [write("cat > r.sh <<'EOF'", 'bash r.sh'), 'bash r.sh']],
+      ['a here-string never run', [['PowerShell', ps]]],
+      ['a here-string read back', [['PowerShell', ps], ['PowerShell', 'Get-Content .\\rebuild.ps1']]],
+    ]) eq(run(...calls), 'false|', name);
+
+    run(sh, 'bash rebuild.sh');
+    assert(/no File, Assumptions/.test(JSON.parse(respond({ hook_event_name: 'Stop', transcript_path: transcript, last_assistant_message: 'Done: docs/orders.drawio' }) ?? '{}').reason),
+      'the report of a scripted build is checked');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // A report linked "Draw.io Desktop" to https://www.draw.io, the hosted editor
 // (#340). The check uses the eval cases' own pattern, so the two can't drift.
 test('the report check sends back a link to the hosted editor, once, with the pattern the evals grade (#340)', () => {

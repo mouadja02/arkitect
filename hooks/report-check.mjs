@@ -133,8 +133,8 @@ export const outOf = (command) => outsOf(command)[0] ?? null;
 // body of `bash -c`, `pwsh -Command` or `cmd /c`, and of a heredoc fed to a
 // shell, which the shell does run; a quoted `--out` value; and a quoted path,
 // "/Users/Jane Doe/.../build-diagram.mjs" (#382): its first word holds a
-// folder and no word is an option. A script a heredoc writes and the next line
-// runs is not read, so that session goes unchecked.
+// folder and no word is an option. A heredoc or here-string written to a file
+// builds nothing until a command runs that file; see ranBy() (#410).
 const SH = '(?:ba|z|da|k)?sh|pwsh|powershell';
 const FED = new RegExp(`(^|[|(\\s])(${SH})(\\.exe)?(\\s|$)`, 'i');
 const RUNS = new RegExp(`(^|[|(&;\\s])((?:ba|z|da|k)?sh(\\.exe)?(\\s+-[a-z]+)*\\s+-[a-z]*c[a-z]*`
@@ -142,23 +142,71 @@ const RUNS = new RegExp(`(^|[|(&;\\s])((?:ba|z|da|k)?sh(\\.exe)?(\\s+-[a-z]+)*\\
 const MESSAGE = /\bgit\b[^;&|\n]*\bcommit\b[^;&|\n]*\s(-[a-z]*m|--message)(\s+|=)$/i;
 const OUT_VALUE = /--out(=|\s+)$/;
 
-function heredocsOf(text) {
+// One word of a command, quoted parts and all: `"$S"/r.sh`, `'/tmp/a b.sh'`.
+const WORD = '((?:"[^"\\n]*"|\'[^\'\\n]*\'|[^\\s"\';&|<>()])+)';
+const nameOf = (word) => word.replace(/["']/g, '').replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+const REDIRECT = new RegExp(`(?<![\\d&<>])(>>?)[ \\t]*${WORD}`);
+const TEE = new RegExp(`\\btee\\b((?:[ \\t]+-[-\\w]+)*)[ \\t]+${WORD}`);
+
+// The file a heredoc's pipeline writes its body to: `cat > F`, `cat >> F`,
+// `tee F` or `cat | tee F`.
+function writtenBy(pipeline) {
+  const stages = pipeline.split('|');
+  const from = stages.findIndex((s) => s.includes('<<'));
+  const cat = /\bcat\b/.test(stages[from] ?? '');
+  const redirect = cat ? stages[from].match(REDIRECT) : null;
+  if (redirect) return { name: nameOf(redirect[2]), append: redirect[1] === '>>' };
+  const tee = (cat ? stages.slice(from) : [stages[from] ?? '']).map((s) => s.match(TEE)).find(Boolean);
+  return tee ? { name: nameOf(tee[2]), append: /(^|\s)(-\w*a|--append)\b/.test(tee[1]) } : null;
+}
+
+// With `writes`, each file a heredoc or here-string writes is added to it, and
+// \x01<its index>\x01 marks where in the command the write happens.
+const MARKED = /\x01(\d+)\x01/;
+const markFor = (writes, write) => `\x01${writes.push(write) - 1}\x01`;
+
+function heredocsOf(text, writes) {
   const out = [];
   const pending = [];
   for (const line of text.split('\n')) {
     if (pending.length) {
       const bare = line.replace(/\r$/, '');
-      if ((pending[0].dash ? bare.replace(/^\t+/, '') : bare) === pending[0].end) pending.shift();
-      else if (pending[0].keep) out.push(line);
+      const body = pending[0].dash ? bare.replace(/^\t+/, '') : bare;
+      if (body === pending[0].end) pending.shift();
+      else {
+        pending[0].write?.lines.push(body);
+        if (pending[0].keep) out.push(line);
+      }
       continue;
     }
-    out.push(line);
+    const marks = [];
     for (const m of line.matchAll(/(?<!<)<<(-?)[ \t]*\\?(["']?)([A-Za-z_][\w.-]*)\2/g)) {
-      const pipeline = line.slice(0, m.index).split(/;|&&|\|\|/).pop() + line.slice(m.index).split(/;|&&|\|\|/)[0];
-      pending.push({ end: m[3], dash: m[1] === '-', keep: FED.test(pipeline) });
+      const rest = line.slice(m.index);
+      const tail = rest.split(/;|&&|\|\|/)[0];
+      const pipeline = line.slice(0, m.index).split(/;|&&|\|\|/).pop() + tail;
+      const target = writes ? writtenBy(pipeline) : null;
+      const write = target ? { ...target, lines: [] } : null;
+      if (write) marks.push([m.index + tail.replace(/\r$/, '').length, markFor(writes, write)]);
+      pending.push({ end: m[3], dash: m[1] === '-', keep: FED.test(pipeline), write });
     }
+    out.push(marks.reduceRight((l, [at, mark]) => l.slice(0, at) + mark + l.slice(at), line));
   }
   return out.join('\n');
+}
+
+// The file PowerShell writes a here-string to: `Set-Content F -Value @'…'@`, or
+// the here-string piped to Set-Content, Add-Content or Out-File.
+function writtenByPowershell(before, after) {
+  const rest = after.split(/[;|\n]/)[0];
+  const value = before.match(/\b(Set-Content|Add-Content|Out-File)\b([^|;]*?)\s-Value\s+$/i);
+  const piped = value ? null : after.match(/^[ \t]*\|[ \t]*(Set-Content|Add-Content|Out-File)\b([^;|\n]*)/i);
+  if (!value && !piped) return null;
+  const params = value ? `${value[2]} ${rest}` : piped[2];
+  const named = params.match(new RegExp(`-(?:FilePath|LiteralPath|Path)\\s+${WORD}`, 'i'));
+  const bare = params.replace(/-(Encoding|Width)\s+\S+/gi, ' ').match(new RegExp(`(?:^|\\s)(?!-)${WORD}`));
+  const word = (named ?? bare)?.[1];
+  if (!word) return null;
+  return { name: nameOf(word), append: /^add/i.test((value ?? piped)[1]) || /-Append\b/i.test(params) };
 }
 
 // Where the quoted string opening at `i` ends (the index of its closing
@@ -178,8 +226,8 @@ function quoted(text, i, powershell) {
   return null;
 }
 
-export function runOf(command, { powershell = false } = {}) {
-  const text = powershell ? String(command) : heredocsOf(String(command));
+export function runOf(command, { powershell = false, writes = null } = {}) {
+  const text = powershell ? String(command) : heredocsOf(String(command), writes);
   let out = '';
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -190,20 +238,77 @@ export function runOf(command, { powershell = false } = {}) {
     const before = text.slice(text.lastIndexOf('\n', i - 1) + 1, i);
     const words = q.body.trim().split(/\s+/);
     const shell = before.match(RUNS);
-    if (shell) out += ` ${runOf(q.body, { powershell: /pwsh|powershell/i.test(shell[2]) })} `;
+    if (shell) out += ` (${runOf(q.body, { powershell: /pwsh|powershell/i.test(shell[2]), writes })}) `;
     else if (MESSAGE.test(before)) out += '""';
     else if (words.length < 2 || OUT_VALUE.test(before) || (/[\\/]/.test(words[0]) && !words.some((w) => w.startsWith('-')))) {
       out += text.slice(i, q.end + 1);
     } else out += '""';
+    if (writes && powershell && c === '@') {
+      const target = writtenByPowershell(before, text.slice(q.end + 1));
+      if (target) out += markFor(writes, { ...target, lines: q.body.split(/\r?\n/) });
+    }
     i = q.end;
   }
   return out;
+}
+
+// Where a command can start, and what runs a file there, any `NAME=value`
+// before it: `bash F`, `source F`, `. F`, `pwsh -File F`, or F itself by a
+// path. `-n` only checks a script's syntax, so a flag holding it runs nothing.
+const STARTS = /[\n;&|({]|\b(?:do|then|else|if|time)\b/g;
+const RUN = new RegExp('[ \\t]*(?:\\w+=[^\\s;&|]*[ \\t]+)*(?:'
+  + `(?:ba|z|da|k)?sh(?:\\.exe)?(?:[ \\t]+(?:-o[ \\t]+\\w+|-(?!o\\b)[a-mo-z]+|--[\\w-]+))*[ \\t]+${WORD}`
+  + `|(?:pwsh|powershell)(?:\\.exe)?(?:[ \\t]+-\\w+(?:[ \\t]+(?:Bypass|RemoteSigned|Unrestricted|AllSigned|Hidden)\\b)?)*[ \\t]+${WORD}`
+  + `|(?:source|\\.)[ \\t]+${WORD}`
+  + `|${WORD})`, 'iy');
+
+function runsIn(chunk) {
+  const text = `\n${chunk}`;
+  const runs = [];
+  for (const start of text.matchAll(STARTS)) {
+    RUN.lastIndex = start.index + start[0].length;
+    const [, sh, ps, sourced, direct] = RUN.exec(text) ?? [];
+    const word = sh ?? ps ?? sourced ?? direct;
+    if (!word || (direct && !/[\\/]/.test(direct))) continue;
+    const name = nameOf(word);
+    runs.push({ name, direct: !!direct, powershell: !!ps || (!sh && /\.ps1$/i.test(name)) });
+  }
+  return runs;
+}
+
+// Every text a shell reads for one command: the command itself, then each
+// script it runs that an earlier heredoc or here-string wrote, whose body is in
+// the transcript, so no file is read (#410). `scripts` holds those bodies by
+// the path as written; a `cd` between the write and the run is not followed.
+export function ranBy(command, powershell, scripts, expanded = new Set()) {
+  const writes = [];
+  const marked = runOf(command, { powershell, writes });
+  const ran = [marked.replace(new RegExp(MARKED, 'g'), '')];
+  marked.split(MARKED).forEach((chunk, i) => {
+    if (i % 2) {
+      const { name, append, lines } = writes[Number(chunk)];
+      const body = lines.join('\n');
+      scripts.set(name, append && scripts.has(name) ? `${scripts.get(name)}\n${body}` : body);
+      return;
+    }
+    for (const run of runsIn(chunk)) {
+      const body = scripts.get(run.name);
+      // `./t.mjs` with a node shebang is node's to read, not a shell's (#400).
+      if (body === undefined || (run.direct && /^#!(?!.*sh\b)/.test(body))) continue;
+      // Each body once a command: a script that runs itself ends.
+      if (expanded.has(body)) continue;
+      expanded.add(body);
+      ran.push(...ranBy(body, run.powershell, scripts, expanded));
+    }
+  });
+  return ran;
 }
 
 // What the session did, from its transcript: a build, the files it wrote, and
 // a PNG opened.
 export function sessionOf(transcriptPath) {
   const seen = { built: false, viewed: false, outs: [] };
+  const scripts = new Map();
   try {
     for (const line of readFileSync(transcriptPath, 'utf8').split('\n')) {
       if (!line.includes('"tool_use"')) continue;
@@ -211,9 +316,10 @@ export function sessionOf(transcriptPath) {
         const e = JSON.parse(line);
         for (const part of (e.message ?? e).content ?? []) {
           if (part?.type !== 'tool_use') continue;
-          const command = SHELLS.includes(part.name)
-            ? runOf(part.input?.command ?? '', { powershell: part.name === 'PowerShell' }) : '';
-          if (BUILD.test(command)) {
+          const commands = SHELLS.includes(part.name)
+            ? ranBy(String(part.input?.command ?? '').replaceAll('\x01', ''), part.name === 'PowerShell', scripts) : [];
+          for (const command of commands) {
+            if (!BUILD.test(command)) continue;
             seen.built = true;
             for (const out of outsOf(command)) if (!seen.outs.includes(out)) seen.outs.push(out);
           }
