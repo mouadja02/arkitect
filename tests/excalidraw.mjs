@@ -1731,13 +1731,14 @@ test('a plain shape named for a concept glyph is no product, and every pattern f
 // scopes, and the stack passed; with an edge between, validate blamed a loop
 // built before 2.0.0 (#351).
 test('nodes stacked in one place are an overlap, and an arrow between them blames the stack, not a loop (#351)', () => {
-  const two = validator.validateScene(builder.buildDiagram({ nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] }, { seed: 1 }).scene);
+  const at = { col: 0, row: 0 };
+  const two = validator.validateScene(builder.buildDiagram({ nodes: [{ id: 'a', label: 'A', ...at }, { id: 'b', label: 'B', ...at }] }, { seed: 1 }).scene);
   eq(two.warnings.length, 1, `one warning: ${two.warnings.join(' | ')}`);
   assert(/overlap by 180x90px$/.test(two.warnings[0]) && two.warnings[0].includes('(node "a")') && two.warnings[0].includes('(node "b")'),
     `names both: ${two.warnings[0]}`);
 
   const three = validator.validateScene(builder.buildDiagram({
-    nodes: [{ id: 'a', label: 'Web' }, { id: 'b', label: 'API' }, { id: 'c', label: 'Worker' }],
+    nodes: [{ id: 'a', label: 'Web', ...at }, { id: 'b', label: 'API', ...at }, { id: 'c', label: 'Worker', ...at }],
     edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
   }, { seed: 1 }).scene).warnings;
   eq(three.filter((w) => w.includes(' overlap by ')).length, 3, `every pair: ${three.join(' | ')}`);
@@ -2395,8 +2396,8 @@ test('a node that merely overlaps a framed one stays out of the frame (#158)', (
   const { scene } = builder.buildDiagram({
     boundaries: [{ id: 'f', kind: 'frame', label: 'Frame' }],
     nodes: [
-      { id: 'big', parent: 'f', kind: 'box', label: 'Big', width: 400, height: 300 },
-      { id: 'small', kind: 'box', label: 'Small', width: 40, height: 30 },
+      { id: 'big', parent: 'f', kind: 'box', label: 'Big', width: 400, height: 300, col: 0, row: 0 },
+      { id: 'small', kind: 'box', label: 'Small', width: 40, height: 30, col: 0, row: 0 },
     ],
   }, { seed: 1 });
   const frame = frameOf(scene);
@@ -6060,6 +6061,70 @@ test('connector kinds that share a stroke style and width differ without colour,
     for (const part of [`\`${k.color}\``, k.strokeStyle, `| ${k.width} |`]) assert(row.includes(part), `${name}'s row does not say ${part}: ${row}`);
     assert(/\*default\*|of 165/.test(row), `${name}'s row gives neither a count nor *default*`);
   }
+});
+
+// A spec with no coordinates was drawn as one pile at column 0, row 0. Which cell
+// a node sits in was the one piece of geometry still typed by the model (#495).
+const unplacedChain = {
+  title: 'T',
+  nodes: [{ id: 'a', kind: 'round', label: 'Orders' }, { id: 'b', kind: 'round', label: 'Worker' }, { id: 'c', kind: 'cylinder', label: 'Store' }],
+  edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
+};
+const stacked = (lines) => lines.filter((l) => /overlap|zero length|inside or across boundary/.test(l));
+
+test('a spec where no node gives a col or row is placed along its edges, and says where (#495)', () => {
+  const built = builder.buildDiagram(unplacedChain, { seed: 1 });
+  const checked = validator.validateScene(built.scene);
+  assert(checked.ok, checked.errors.join('; '));
+  eq(stacked(checked.warnings).join(' | '), '', 'nothing is piled up');
+  eq(built.report.layout, 'auto', 'the report says the builder placed it');
+  eq(JSON.stringify(built.report.grid), JSON.stringify({ a: '0,0', b: '1,0', c: '2,0' }), 'and gives each node its col,row');
+  const pinned = builder.buildDiagram({ ...unplacedChain, nodes: unplacedChain.nodes.map((n, i) => ({ ...n, col: i, row: 0 })) }, { seed: 1 });
+  const drawn = (scene) => JSON.stringify(scene.elements.map((e) => [e.type, e.x, e.y, e.width, e.height, e.text ?? '']));
+  eq(drawn(built.scene), drawn(pinned.scene), 'copying the grid into the spec draws the same scene');
+  const dir = join(TMP, 'unplaced');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'chain.json'), JSON.stringify(unplacedChain));
+  const printed = JSON.parse(buildCli(join(dir, 'chain.json'), '--out', join(dir, 'chain.excalidraw'), '--defaults').stdout);
+  eq(printed.layout, 'auto', 'the CLI report carries it');
+  eq(printed.grid.c, '2,0', 'with the grid');
+  eq(JSON.stringify(printed.todo), '[]', 'and there is nothing to act on');
+  assert(!readFileSync(join(dir, 'chain.excalidraw'), 'utf8').includes('"col"'), 'the carried spec stays as written');
+});
+
+test('an unplaced scene keeps boundaries apart, and a scene with any grid field is laid out as written (#495)', () => {
+  const box = (id, parent) => ({ id, kind: 'box', label: id.toUpperCase(), ...(parent ? { parent } : {}) });
+  const spec = {
+    boundaries: [{ id: 'app', label: 'Application' }, { id: 'data', label: 'Data' }, { id: 'inner', label: 'Replicas', parent: 'data' }],
+    nodes: [
+      box('web'), box('api', 'app'), box('worker', 'app'), box('db', 'data'), box('replica', 'inner'), box('cache', 'data'), box('audit'),
+      { id: 'note', kind: 'note', label: 'Assumes one region' },
+    ],
+    edges: [
+      { from: 'web', to: 'api' }, { from: 'web', to: 'worker' }, { from: 'api', to: 'db' }, { from: 'worker', to: 'cache' },
+      { from: 'db', to: 'replica' }, { from: 'api', to: 'audit' }, { from: 'replica', to: 'web', kind: 'async' },
+    ],
+  };
+  const built = builder.buildDiagram(spec, { seed: 1 });
+  const checked = validator.validateScene(built.scene);
+  assert(checked.ok, checked.errors.join('; '));
+  eq(stacked(checked.warnings).concat(stacked(built.report.notes)).join(' | '), '', 'no pile and no stray member');
+  const across = ['web', 'api', 'db', 'replica'].map((id) => Number(built.report.grid[id].split(',')[0]));
+  assert(across.every((col, i) => !i || col - across[i - 1] >= 1), `columns follow the edges, past the loop back: ${across}`);
+  const nest = (n) => [{ id: `r${n}`, label: 'Region' }, { id: `v${n}`, label: 'VPC', parent: `r${n}` }, { id: `s${n}`, label: 'Subnet', parent: `v${n}` }];
+  const long = 'Customer identity and access management';
+  for (const [what, boundaries] of [['three deep', [...nest(1), ...nest(2)]], ['long names', [{ id: 's1', label: long }, { id: 's2', label: long }]]]) {
+    const side = builder.buildDiagram({ boundaries, nodes: [{ id: 'a', kind: 'box', label: 'A', parent: 's1' }, { id: 'b', kind: 'box', label: 'B', parent: 's2' }], edges: [{ from: 'a', to: 'b' }] }, { seed: 1 });
+    eq(stacked(validator.validateScene(side.scene).warnings).concat(stacked(side.report.notes)).join(' | '), '', `${what}, side by side`);
+  }
+  const pasted = builder.buildDiagram({ nodes: [{ id: 'q', kind: 'box', label: 'Snowflake' }, { id: 'p', kind: 'box', label: 'Prod VPC' }] }).report;
+  const entries = [pasted.namesAProduct.find((e) => e.node === 'q')?.replace, pasted.looksLikeBoundary.find((e) => e.node === 'p')?.boundary];
+  assert(entries.every(Boolean) && entries.every((e) => !['col', 'row', 'cols', 'rows'].some((k) => k in e)),
+    `an entry to paste carries no col or row, which would unplace the rest: ${JSON.stringify(entries)}`);
+  const resolved = spawnSync(process.execPath, [join(SCRIPTS, 'find-icon.mjs'), '--resolve', 'gcp-icons:37'], { encoding: 'utf8' });
+  eq(Object.keys(JSON.parse(resolved.stdout).specNode).join(), 'kind,icon,label', 'nor does the node `icon --resolve` hands over');
+  const placed = builder.buildDiagram({ ...unplacedChain, nodes: unplacedChain.nodes.map((n, i) => (i ? n : { ...n, row: 0 })) }, { seed: 1 });
+  assert(!('layout' in placed.report) && !('grid' in placed.report), 'one row given leaves the layout to the spec');
 });
 
 cleanTestIcons();

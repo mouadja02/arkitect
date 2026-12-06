@@ -85,7 +85,8 @@ architecture", "for the client", "AWS" → Draw.io. "system design", "quick",
    edges or parents name something that does not exist, or whose numbers are
    not numbers (a string `col`, a size of 0 or less), is refused before
    anything is written, every problem listed; fix the spec, never drop the edge.
-   A missing `col` or `row` is 0. The build then validates the file and ends
+   No `col`/`row` at all places nodes along the flow; else missing is 0.
+   The build then validates the file and ends
    its report with `todo`, one line per thing to act on — an unknown `kind`,
    a dropped field (a `style` on a node, edge or boundary above all), an
    unresolved icon, a `validate` warning. Fix the spec, or report the line; a

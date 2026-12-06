@@ -365,7 +365,7 @@ function main(argv) {
       ...(r.provenance ? { provenance: r.provenance, representation: 'embedded original artwork; logo paths are not editable' } : {}),
       elements: r.elements?.length ?? 1,
       intrinsic: box ? `${Math.round(box.width)}x${Math.round(box.height)}` : `${r.entry.width}x${r.entry.height}`,
-      specNode: { kind: 'icon', icon: r.source, label: r.name, col: 0, row: 0 },
+      specNode: { kind: 'icon', icon: r.source, label: r.name },
     }, null, 2));
     return;
   }

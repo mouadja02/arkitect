@@ -146,6 +146,17 @@ of neither engine answers as it always did (#493).
   lines; a number draws as its digits), a spec with neither a node nor a
   boundary (an Excalidraw spec whose nodes sit under `pages` is one): every
   problem is listed at once, exit `1`, nothing written.
+- **A page that places nothing is placed.** With two or more nodes on a page and
+  no `col`, `row`, `cols` or `rows` on any node or boundary there, both
+  builders choose the cells: columns follow the edges, sources first, an edge
+  that closes a loop ignored in spec order; a boundary is placed as one block that
+  keeps its cells to itself; nodes no edge touches go below, wrapped. The
+  report adds `layout: "auto"` and `grid`, each placed id as `"col,row"`
+  (`pages[1].<id>` with several pages). The file carries the spec as written,
+  so a rebuild places it again. To move one, first copy every `grid` entry
+  into the spec: a single grid field leaves the whole page as written, missing
+  ones 0. An edge that spans several columns is not routed round what lies
+  between, and a large estate reads better placed by hand (#495).
 - **An unknown kind or field still builds,** and the report lists it under
   `unknownKinds` or `unknownFields`. Treat a non-empty list as something to fix.
 - **A build validates what it wrote.** Its report ends with `validate`, the
@@ -186,6 +197,7 @@ Both builders print a JSON report. Beyond the file written and its backup:
 | `icons` | what resolved and from where; Draw.io adds `missing`, `ambiguous`, `needsFetch`, `sameArtwork` and `lifecycle`, Excalidraw `selfCaptioned` and `opaqueBackground`. A Draw.io search the resolver is unsure of draws a labelled box, listed under `missing` with its `reason` and `alternatives`; `ambiguous` holds only one product's same-title variants, whose leader draws (#432). Each Draw.io entry names its `node` (#409). Each shared mark is named by `ref` and `pack`; `--verbose` adds `icons.sources`, its source, licence and hash once per ref (#386) |
 | `placeholders` | Excalidraw: each empty slot drawn, and why; `forComponents` names each one's `node` and `query`, as Draw.io's `icons.missing` does (#477) |
 | `logos` | Draw.io: the fetched logos a build embedded |
+| `layout`, `grid` | only where the builder chose the cells: `"auto"`, and each placed id as `"col,row"` (#495) |
 | `namesAProduct` | a plain box whose label names a bundled product with artwork to draw, never an on-demand one (#434); `replace` is the icon node to paste over it, when the product is the whole label or a line of it (#287). Both engines' `validate` warn on each such shape until it is replaced (#326, #341); Draw.io only on a page that already draws an icon, and a page of plain boxes gets a note instead, since an edit follows the file (#366). A concept glyph, an agent's "Memory" or a "Process" icon, is not a product (#352) |
 | `looksLikeBoundary` | a box laid over nodes it doesn't own, sized in grid cells, or named like an account or a VPC; `boundary` is the entry to paste (#204, #203). `validate` warns on a box named like one (#341), and leaves a `note` node out, as the build does, for a file that carries its spec (#474) |
 | `crossings` | Excalidraw: an edge through a node it doesn't connect. The first ten, then `and N more`, as `validate` stops at ten (#477) |
@@ -221,7 +233,7 @@ the builder stamps on everything it draws (#353).
 | spec | `title`, `subtitle`, `titleColor` (the title's colour), `context.packs`, `layout`, `pages`, `legend`, `legendX`, `legendY`; a one-page spec also takes `page` (its tab's name, `Architecture` by default) and `pageId` |
 | `layout` | `originX`, `originY` (where column 0, row 0 sits: 80, 100), `colPitch`, `rowPitch` (320, 190) |
 | node `kind` | `icon` (a bundled mark, by name or id), `logo` (a fetched logo), `aws4` (a built-in shape), `box`, `note`, `text` |
-| node | `id`, `col`, `row` (missing is 0; fractions are fine), `parent`, `pack`, `size`, `width`, `height`, `label` (`\n` breaks a line); a `text` node takes `color`, `fontSize`, `bold` and `align`, an `aws4` node `resIcon` (its `mxgraph.aws4.*` shape; with none it draws as a labelled box and is listed under `unknownKinds`) and `color` (its fill) |
+| node | `id`, `col`, `row` (fractions are fine; missing is 0, unless [the page places nothing](#behaviour-both-engines-share)), `parent`, `pack`, `size`, `width`, `height`, `label` (`\n` breaks a line); a `text` node takes `color`, `fontSize`, `bold` and `align`, an `aws4` node `resIcon` (its `mxgraph.aws4.*` shape; with none it draws as a labelled box and is listed under `unknownKinds`) and `color` (its fill) |
 | boundary `kind` | `aws-cloud`, `aws-group` (with `grIcon`), `lane`, or a plain scope; `id`, `label`, `parent`, `col`, `row`, `cols`, `rows`, `padLeft`/`padTop`/`padRight`/`padBottom`, `labelAlign`, `color` (the outline), and `dashed`, which `false` draws solid on a scope. A boundary grows to hold every node and boundary naming it as `parent`, captions included; a span it asks for is the minimum, and one that asks for none is as big as what it holds (#295) |
 | edge `kind` | `flow`, `async`, `error`, `success`, `light`, plus any your override adds; a legend appears once two are used; `legend: false` turns it off, and the report notes it (#384) |
 | edge | `id`, `from`, `to`, `label`, `labelPos` (-1 at the source to 1 at the target), `exit`, `entry` |
@@ -288,7 +300,7 @@ and `as-is-to-be.spec.json` (two pages), each with its PNG. Pattern fragments:
 |---|---|
 | spec | `title`, `layout`, `boundaries`, `nodes`, `edges`, `legend` (`false` turns it off), `legendX`, `legendY`, `canvasBackground` (`white`, `grey`, `blue`, `yellow`, `pink` or a `#rrggbb`), and `style`, which takes the tokens `build --print-style --verbose` lists, for this scene alone |
 | `layout` | `originX`, `originY` (0, 0), `colPitch`, `rowPitch` (320, 200), `cell` (the square a node is centred in, 100), `route` |
-| node | `id`, `kind`, `label`, `col`, `row` (missing is 0), `parent`, `width`, `height`, `size` (an icon's), `icon`, `sublabel`, `accent` (a palette name or a `#rrggbb`), `fill` (a colour, or `false` for none), `fillStyle`, `strokeStyle`, `strokeWidth`, `roughness`, `fontSize`, `fontFamily`, `labelColor`; a `text` node also takes `align` |
+| node | `id`, `kind`, `label`, `col`, `row` (missing is 0, unless [the spec places nothing](#behaviour-both-engines-share)), `parent`, `width`, `height`, `size` (an icon's), `icon`, `sublabel`, `accent` (a palette name or a `#rrggbb`), `fill` (a colour, or `false` for none), `fillStyle`, `strokeStyle`, `strokeWidth`, `roughness`, `fontSize`, `fontFamily`, `labelColor`; a `text` node also takes `align` |
 | boundary | `id`, `kind`, `label`, `parent`, `col`, `row`, `cols`, `rows`, `padLeft`/`padTop`/`padRight`/`padBottom`, `color` or `accent`, `fill`, `dashed` (`false` draws it solid), `strokeStyle`, `strokeWidth`, `roughness`, `labelPlacement` (`inside`, or `outside`: a large name above the top-left corner), `fontSize` |
 | edge | `id`, `from`, `to`, `kind`, `label`, `route`, `routing`, `color`, `strokeStyle`, `strokeWidth`, `roughness`, `startArrowhead` (none by default), `endArrowhead` (`arrow`; `null` for none), `gap` (between an end and its node, 8), `labelColor`, `labelSize` (16), `labelBound` (`true` binds the label to the arrow). An edge whose `color`, `strokeStyle` or `strokeWidth` differs from its kind's is named in `notes`, since the legend no longer matches it |
 

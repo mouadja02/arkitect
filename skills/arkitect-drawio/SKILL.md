@@ -89,7 +89,8 @@ the report.
    `"pack"`. The build refuses, before writing anything and listing every
    problem (exit 1), a spec whose edges or parents name something that does not
    exist, or whose numbers are not numbers (a string `col`, a size of 0 or
-   less). Fix the spec; never drop the edge. A missing `col` or `row` is 0.
+   less). Fix the spec; never drop the edge. No `col`/`row` at all places nodes
+   along the flow; else missing is 0.
    The build then validates the file and ends its report with `todo`, one line
    per thing to act on — an unknown `kind`, a dropped field (`style` above
    all), an unresolved icon, a `validate` warning. Fix the spec or report the
