@@ -12,7 +12,7 @@ execution:
   timeout_seconds: 900
   allowed_tools: [Skill, Read, Glob, Grep, Bash, Write, Edit]
   # A run can't answer questions. Without saying so, a review board reads as
-  # "needs the ladder" (SKILL.md) and one run in about fifteen asked its first
+  # "needs the ladder" (the skill) and one run in about fifteen asked its first
   # question and stopped, writing nothing (#203). The skill's rule is to ask
   # only someone who can answer; the prompt now says nobody can.
   prompt: |
