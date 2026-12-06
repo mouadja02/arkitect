@@ -259,7 +259,7 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
     // Every point in one place draws a bare arrowhead. Builds before 2.0.0 made
     // one for each edge from a node to itself (#159). Between two shapes it is
     // the shapes that sit on top of each other, and a rebuild changes nothing:
-    // a spec that leaves col and row out stacks every node at 0,0 (#351).
+    // a spec that places some nodes and not these draws them at 0,0 (#351, #495).
     const pts = el.points ?? [];
     if (!decorative && pts.length > 1 && pts.every(([x, y]) => x === pts[0][0] && y === pts[0][1])) {
       const [from, to] = [el.startBinding?.elementId, el.endBinding?.elementId];
