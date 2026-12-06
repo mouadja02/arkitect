@@ -1743,6 +1743,38 @@ test('each drawing skill reads at most 12,000 bytes before its example, and name
   console.log(`      (context budget: ${measured.join('; ')})`);
 });
 
+// Most requests are drawn straight away, and every one of them read the ten-rung
+// ladder. It sits behind the step that asks now, which a later turn of an
+// interview has to be sent to as well; only the decision stays on the path (#446).
+test('each drawing skill keeps the interview decision, and step 1 sends an agent that asks to the ladder (#446)', () => {
+  const flat = (text) => text.replace(/\s+/g, ' ');
+  const rungs = ['Purpose and audience', 'Scope', 'Level', 'State', 'Components by real product name', 'Flows', 'Boundaries', 'What must be visible', null, 'Unknowns'];
+  for (const [engine, ninth] of [['arkitect-drawio', 'Pages'], ['arkitect-excalidraw', 'Frames']]) {
+    const { dir, skill } = skillReading(engine);
+    const ladder = readFileSync(join(dir, 'references', 'interview.md'), 'utf8').replace(/\r\n/g, '\n');
+    rungs.forEach((rung, i) => {
+      assert(ladder.includes(`\n${i + 1}. **${rung ?? ninth}** — `), `${engine}: references/interview.md has no rung ${i + 1}, ${rung ?? ninth}`);
+      assert(!skill.includes(`**${rung ?? ninth}** — `), `${engine}: SKILL.md still carries rung ${i + 1}`);
+    });
+    for (const said of [/Ask \*\*one question at a time\*\*, each with your \*\*recommended answer\*\*/, /\*\*Never ask about styling\*\*/, /\*\*Stop when\*\* the remaining unknowns could not change the drawing/]) {
+      assert(said.test(flat(ladder)), `${engine}: references/interview.md lost ${said}`);
+    }
+    const step = flat(skill.slice(skill.indexOf('1. **Decide whether to ask**'), skill.indexOf('2. **Pick a pattern')));
+    assert(/Before asking, or carrying on an interview, read `references\/interview\.md`/.test(step), `${engine}: step 1 does not send an asking or resumed agent to the ladder: ${step}`);
+    assert(/\*\*one question\*\* and your recommended answer, then stop/.test(step), `${engine}: step 1 lost the one-question rule (#422)`);
+    const section = flat(skill.slice(skill.indexOf('## Interview first'), skill.indexOf('## Safety')));
+    assert(section.includes('**Ask only what would change the drawing, and only someone who can answer.**') && section.includes('`references/interview.md`'),
+      `${engine}: the decision and its pointer left SKILL.md`);
+    assert(/\| To ask, or to carry on an interview \| `references\/interview\.md` \|/.test(skill), `${engine}: the reading table does not name the ladder`);
+  }
+  // AGENTS.md paths are relative to the repository root, so the one it gives has to resolve from there.
+  const pointer = /The full ladder is in `([^`]+)`\./.exec(flat(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')))?.[1];
+  assert(pointer, 'AGENTS.md §2.1 does not point at the ladder');
+  for (const engine of ['arkitect-drawio', 'arkitect-excalidraw']) {
+    assert(existsSync(join(ROOT, pointer.replace('*', engine))), `AGENTS.md §2.1 names ${pointer}, which does not exist for ${engine}`);
+  }
+});
+
 // Step 2 sent an agent to one catalog section, and `sed -n` on a plugin file
 // is refused in a sandboxed run; two runs read the refusal as a dead shell and
 // stopped (#417). `arkitect <engine> pattern N` prints the section, read-only.

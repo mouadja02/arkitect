@@ -19,6 +19,7 @@ Read only what the task needs.
 | Task | Read |
 |---|---|
 | Draw a new scene | this file, the one pattern you pick in step 2, and one worked example (step 4) |
+| To ask, or to carry on an interview | `references/interview.md` |
 | Edit an existing `.excalidraw` | `references/editing.md` |
 | An item the search cannot find, an unnamed library item, a logo, a public library | `references/icons.md` |
 | Rendering fails, a README image, or the real app | `references/rendering.md` |
@@ -37,7 +38,8 @@ Do not undo them.
 ## Workflow
 
 1. **Decide whether to ask** — see Interview first, below. Most requests are
-   drawn straight away, with the assumptions stated. To ask: **one question**
+   drawn straight away, with the assumptions stated. Before asking, or carrying
+   on an interview, read `references/interview.md`. To ask: **one question**
    and your recommended answer, then stop: no "also tell me", no preview of
    the next questions.
 
@@ -152,25 +154,7 @@ A request that names its components and flows is drawn, not questioned — even
 with a product or a source left unnamed: pick the common choice, draw, and list
 it under Assumptions.
 
-Ask **one question at a time**, each with your **recommended answer** and a
-one-line reason, in dependency order, feeding answers forward. **Never ask
-about styling** — that is this skill's job. Skip a branch the request already
-answers or that cannot change the drawing:
-
-1. **Purpose and audience** — who reads it, what decision it supports. Everything below depends on it.
-2. **Scope** — what is inside, and what is deliberately outside.
-3. **Level** — one box per service, container or team; never mixed.
-4. **State** — as-is, to-be, or both (two frames or one comparison).
-5. **Components by real product name** — "Snowflake", not "the warehouse"; this decides the icons.
-6. **Flows** — what moves, which way, sync or event-driven; only those worth an arrow.
-7. **Boundaries** — trust, network, ownership, account; they become the containers.
-8. **What must be visible** — failure paths, multi-region, HA/DR, a control under review.
-9. **Frames** — split by lifecycle stage or audience, not by how much fits.
-10. **Unknowns** — agree up front: a stated assumption or a labelled placeholder, never invention.
-
-**Stop when** the remaining unknowns could not change the drawing: a three-box
-flow needs two questions, a review-board architecture needs the ladder. Write
-the answers down; they are the report's assumptions and the canvas note.
+To ask, follow `references/interview.md`.
 
 ## Safety — always
 

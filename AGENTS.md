@@ -69,8 +69,8 @@ architecture", "for the client", "AWS" → Draw.io. "system design", "quick",
    review-board architecture needs the ladder. When the request already names
    the components and flows, or nobody is there to answer, do not ask: draw,
    and state every assumption. Never interrogate anyone about
-   styling; that is what Arkitect is for. The full ladder is in each engine's
-   SKILL.md under "Interview first".
+   styling; that is what Arkitect is for. The full ladder is in
+   `skills/*/references/interview.md`.
 2. **Pick a pattern.** `node bin/arkitect.mjs <engine> pattern` lists the
    reusable layouts; `pattern N` prints one. State every architectural assumption you make;
    they go into your report and, where they matter, into a note on the canvas.
