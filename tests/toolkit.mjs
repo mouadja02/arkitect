@@ -3695,7 +3695,7 @@ test('the report check counts a build in a script a heredoc wrote once a later c
       ['cat piped to tee', [write("cat <<'EOF' | tee rebuild.sh"), 'bash ./rebuild.sh']],
       ['run directly', [sh, 'chmod +x rebuild.sh && ./rebuild.sh']],
       ['an absolute path', [write("cat > /tmp/s/r.sh <<'EOF'"), '/tmp/s/r.sh']],
-      ['source', [sh, 'cd docs && source rebuild.sh']],
+      ['source', [sh, 'source rebuild.sh']],
       ['dot', [sh, '. ./rebuild.sh']],
       ['shell flags', [sh, 'FOO=1 bash -eu -o pipefail rebuild.sh 2>&1 | tail -5']],
       ['a loop running it', [sh, 'for i in 1 2; do bash rebuild.sh; done']],
