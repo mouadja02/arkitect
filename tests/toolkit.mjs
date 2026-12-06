@@ -1767,8 +1767,12 @@ test('each drawing skill keeps the interview decision, and step 1 sends an agent
       `${engine}: the decision and its pointer left SKILL.md`);
     assert(/\| To ask, or to carry on an interview \| `references\/interview\.md` \|/.test(skill), `${engine}: the reading table does not name the ladder`);
   }
-  assert(flat(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')).includes('The full ladder is in each engine\'s `references/interview.md`.'),
-    'AGENTS.md §2.1 does not point at the ladder');
+  // AGENTS.md paths are relative to the repository root, so the one it gives has to resolve from there.
+  const pointer = /The full ladder is in `([^`]+)`\./.exec(flat(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')))?.[1];
+  assert(pointer, 'AGENTS.md §2.1 does not point at the ladder');
+  for (const engine of ['arkitect-drawio', 'arkitect-excalidraw']) {
+    assert(existsSync(join(ROOT, pointer.replace('*', engine))), `AGENTS.md §2.1 names ${pointer}, which does not exist for ${engine}`);
+  }
 });
 
 // Step 2 sent an agent to one catalog section, and `sed -n` on a plugin file
