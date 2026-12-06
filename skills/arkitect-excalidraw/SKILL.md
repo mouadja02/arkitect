@@ -89,7 +89,8 @@ Do not undo them.
    The build writes nothing and lists every problem (exit 1) when an edge or
    parent names something missing or a number is not one (a string `col`, a
    size ≤ 0). Edges connect nodes, not boundaries. Fix the spec; never drop the
-   edge. A missing `col` or `row` is 0. The build then validates the scene and
+   edge. No `col`/`row` at all places nodes along the flow; else missing is 0.
+   The build then validates the scene and
    ends its report with `todo`, one line per thing to act on — an unknown
    `kind`, a dropped field (a node's `style` above all), a placeholder, an
    edge through a node (move that node), a `validate` warning. Fix the spec or

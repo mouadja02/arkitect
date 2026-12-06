@@ -41,6 +41,7 @@ import { textProblems } from './lib/spec-text.mjs';
 import { engineStore } from './lib/store.mjs';
 import { looksLikeBoundary } from './lib/fake-boundaries.mjs';
 import { strayMembers, strayNote } from './lib/stray-members.mjs';
+import { autoPlace } from './lib/auto-place.mjs';
 import { namedProducts } from './lib/named-products.mjs';
 import { numberedEntries, ENTRY_RULE } from './lib/numbered-entries.mjs';
 import { iconKind, unusedIcon } from './lib/icon-kind.mjs';
@@ -521,7 +522,14 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
   // Each page is its own graph, drawn from its own boundaries, nodes and edges;
   // the layout, the icon context and the style are the file's (#184). A spec
   // without `pages` is one page, written exactly as it always was.
-  const diagrams = pagesOf(spec).map(({ at, page: spec, name, id: pageId }) => {
+  const diagrams = pagesOf(spec).map(({ at, page: written, name, id: pageId }) => {
+    // A page that places nothing is placed along its edges (#495).
+    const auto = autoPlace(written);
+    const spec = auto?.page ?? written;
+    if (auto) {
+      report.layout = 'auto';
+      report.grid = { ...report.grid, ...Object.fromEntries(Object.entries(auto.grid).map(([id, cell]) => [at + id, cell])) };
+    }
     const cells = [];
     const push = (xml) => cells.push(xml);
 
@@ -645,7 +653,7 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
       const caption = Boolean(n.label) && style.includes('verticalLabelPosition=bottom');
       placed.set(n.id, { x, y, w: box.w, h: box.h, caption, lines: linesOf(n.label).length, leaf: n.kind !== 'text' });
       footprints.push({
-        field: `${at}nodes[${i}]`, id: n.id, width: n.width, height: n.height, label: n.label, col: n.col, row: n.row,
+        field: `${at}nodes[${i}]`, id: n.id, width: n.width, height: n.height, label: n.label, col: n.col, row: n.row, auto: Boolean(auto),
         plain: n.kind == null || n.kind === 'box' || !NODE_KINDS.includes(n.kind),
         box: { x, y, width: box.w, height: box.h },
       });
@@ -747,7 +755,9 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
     report.looksLikeBoundary.push(...looksLikeBoundary(footprints));
     // The same verdict an icon node would get, so what is listed would draw
     // (#240), and never an on-demand entry, which ships no bytes to draw (#434).
-    const plainBoxes = footprints.filter((f) => f.plain).map((f) => (spec.nodes ?? []).find((n) => n.id === f.id));
+    // As the spec wrote them: an entry pasted back with a builder's col would
+    // leave every other node at 0 (#495).
+    const plainBoxes = footprints.filter((f) => f.plain).map((f) => (written.nodes ?? []).find((n) => n.id === f.id));
     report.namesAProduct.push(...namedProducts(plainBoxes, (text) => drawnMark(resolve(text, { catalog, limit: 3, packs: contextPacks }))));
 
     // An unknown kind draws as a plain flow. It used to crash on the edge label.
@@ -1034,6 +1044,8 @@ function main(argv) {
       ...(spec.context?.packs ? { contextPacks: spec.context.packs } : {}),
     },
     logos: { embedded: report.logos.length, missing: report.missingLogos, opaqueBackground: report.opaqueLogos },
+    // Only where the builder chose the cells (#495).
+    ...(report.layout ? { layout: report.layout, grid: report.grid } : {}),
     // Drawn, but not as the spec said. Treat it like an unresolved icon: fix the
     // kind and rebuild, or say why it stays (#48).
     unknownKinds: report.unknownKinds,

@@ -6717,6 +6717,116 @@ test('a rebuild names an embedded README image that holds the diagram it replace
   rmSync(dir, { recursive: true, force: true });
 });
 
+// ------------------------------------------------------------- unplaced pages (#495)
+
+// A spec with no coordinates was drawn as one pile at column 0, row 0. Which cell
+// a node sits in was the one piece of geometry still typed by the model.
+const unplacedChain = {
+  title: 'T',
+  nodes: [{ id: 'a', kind: 'box', label: 'Orders' }, { id: 'b', kind: 'box', label: 'Worker' }, { id: 'c', kind: 'box', label: 'Store' }],
+  edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
+};
+const builtWarnings = (name, spec) => {
+  const built = builder.buildDiagram(spec);
+  const file = join(TMP, `${name}.drawio`);
+  writeFileSync(file, built.xml);
+  const checked = validator.validateFile(file);
+  assert(checked.ok, `${name}: ${checked.errors.join('; ')}`);
+  return { ...built, warnings: checked.warnings };
+};
+const stacked = (lines) => lines.filter((l) => /overlap|zero length|inside or across boundary/.test(l));
+
+test('a page where no node gives a col or row is placed along its edges, and says where (#495)', () => {
+  const built = builtWarnings('unplaced-chain', unplacedChain);
+  eq(stacked(built.warnings).join(' | '), '', 'nothing is piled up');
+  eq(built.report.layout, 'auto', 'the report says the builder placed it');
+  eq(JSON.stringify(built.report.grid), JSON.stringify({ a: '0,0', b: '1,0', c: '2,0' }), 'and gives each node its col,row');
+  const pinned = builder.buildDiagram({ ...unplacedChain, nodes: unplacedChain.nodes.map((n, i) => ({ ...n, col: i, row: 0 })) });
+  const drawn = (xml) => xml.replace(/ arkitect-(?:spec|built)="[^"]*"/g, '');
+  eq(drawn(built.xml), drawn(pinned.xml), 'copying the grid into the spec draws the same page');
+  assert(!/&quot;col&quot;/.test(built.xml), 'the carried spec stays as written');
+  const file = join(TMP, 'unplaced-chain.json');
+  writeFileSync(file, JSON.stringify(unplacedChain));
+  const printed = JSON.parse(buildCli(file, '--out', join(TMP, 'unplaced-chain-cli.drawio'), '--defaults').stdout);
+  eq(printed.layout, 'auto', 'the CLI report carries it');
+  eq(printed.grid.c, '2,0', 'with the grid');
+  eq(JSON.stringify(printed.todo), '[]', 'and there is nothing to act on');
+});
+
+test('a page with any grid field, or a single node, is laid out as written (#495)', () => {
+  const nodes = unplacedChain.nodes;
+  for (const [what, spec] of [
+    ['a node with a col', { ...unplacedChain, nodes: [{ ...nodes[0], col: 0 }, nodes[1], nodes[2]] }],
+    ['a node with a row', { ...unplacedChain, nodes: [nodes[0], { ...nodes[1], row: 1 }, nodes[2]] }],
+    ['a boundary with cols', { ...unplacedChain, boundaries: [{ id: 'z', label: 'Zone', cols: 2 }] }],
+    ['one node', { nodes: [nodes[0]] }],
+  ]) {
+    const { report } = builder.buildDiagram(spec);
+    assert(!('layout' in report) && !('grid' in report), `${what}: placed anyway`);
+  }
+});
+
+test('an unplaced page keeps boundaries apart, ignores the edge that closes a loop, and puts unconnected nodes below (#495)', () => {
+  const box = (id, parent) => ({ id, kind: 'box', label: id.toUpperCase(), ...(parent ? { parent } : {}) });
+  const spec = {
+    boundaries: [
+      { id: 'app', label: 'Application' }, { id: 'data', label: 'Data' },
+      { id: 'inner', label: 'Replicas', parent: 'data' }, { id: 'empty', label: 'Later' },
+    ],
+    nodes: [
+      box('web'), box('api', 'app'), box('worker', 'app'), box('db', 'data'), box('replica', 'inner'), box('cache', 'data'), box('audit'),
+      { id: 'note', kind: 'note', label: 'Assumes one region' },
+    ],
+    edges: [
+      { from: 'web', to: 'api' }, { from: 'web', to: 'worker' }, { from: 'api', to: 'db' }, { from: 'worker', to: 'cache' },
+      { from: 'db', to: 'replica' }, { from: 'api', to: 'audit' }, { from: 'replica', to: 'web', kind: 'async' },
+    ],
+  };
+  const built = builtWarnings('unplaced-bounds', spec);
+  eq(stacked(built.warnings).concat(stacked(built.report.notes)).join(' | '), '', 'no pile and no stray member');
+  const cell = (id) => built.report.grid[id].split(',').map(Number);
+  const across = ['web', 'api', 'db', 'replica'].map((id) => cell(id)[0]);
+  assert(across.every((col, i) => !i || col - across[i - 1] >= 1), `columns follow the edges, past the loop back: ${across}`);
+  eq(cell('worker')[0], cell('api')[0], 'two fed by one node share its next column');
+  const lowest = Math.max(...['web', 'api', 'worker', 'db', 'replica', 'cache', 'audit'].map((id) => cell(id)[1]));
+  assert(cell('note')[1] > lowest, `the unconnected note sits below the flow: ${built.report.grid.note}`);
+  assert(built.report.grid.empty, 'a boundary that holds nothing gets a cell of its own');
+  eq(new Set(Object.values(built.report.grid)).size, Object.keys(built.report.grid).length, 'one cell each');
+});
+
+test('nested boundaries side by side, and a name wider than its contents, get room across (#495)', () => {
+  const nest = (n) => [{ id: `r${n}`, label: 'Region' }, { id: `v${n}`, label: 'VPC', parent: `r${n}` }, { id: `s${n}`, label: 'Subnet', parent: `v${n}` }];
+  const nested = { boundaries: [...nest(1), ...nest(2)], nodes: [{ id: 'a', label: 'A', parent: 's1' }, { id: 'b', label: 'B', parent: 's2' }], edges: [{ from: 'a', to: 'b' }] };
+  const built = builtWarnings('unplaced-nested', nested);
+  eq(stacked(built.warnings).concat(stacked(built.report.notes)).join(' | '), '', 'three deep, side by side');
+});
+
+test('unplaced nodes with no edges wrap into a block, and an edge to a boundary ranks its members (#495)', () => {
+  const nine = builder.buildDiagram({ nodes: Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, kind: 'box', label: `N${i}` })) });
+  const cells = Object.values(nine.report.grid).map((c) => c.split(',').map(Number));
+  eq(`${Math.max(...cells.map((c) => c[0]))},${Math.max(...cells.map((c) => c[1]))}`, '2,2', 'three by three, not one column of nine');
+  const fan = builder.buildDiagram({
+    boundaries: [{ id: 'pool', label: 'Pool' }],
+    nodes: [{ id: 'lb', label: 'LB' }, { id: 'x', label: 'X', parent: 'pool' }, { id: 'y', label: 'Y', parent: 'pool' }],
+    edges: [{ from: 'lb', to: 'pool' }],
+  });
+  eq(`${fan.report.grid.lb[0]}${fan.report.grid.x[0]}${fan.report.grid.y[0]}`, '011', 'both members come after the node that feeds their boundary');
+});
+
+test('an entry to paste from an auto-placed page carries no col or row, which would unplace the rest (#495)', () => {
+  const { report } = builder.buildDiagram({ nodes: [{ id: 'q', kind: 'box', label: 'Snowflake' }, { id: 'p', kind: 'box', label: 'Prod VPC' }] });
+  const pasted = [report.namesAProduct.find((e) => e.node === 'q')?.replace, report.looksLikeBoundary.find((e) => e.node === 'p')?.boundary];
+  assert(pasted.every(Boolean), `both entries are listed: ${JSON.stringify([report.namesAProduct, report.looksLikeBoundary])}`);
+  assert(pasted.every((e) => !['col', 'row', 'cols', 'rows'].some((k) => k in e)), JSON.stringify(pasted));
+});
+
+test('each page of an unplaced spec is placed on its own, and a placed page beside it is left alone (#495)', () => {
+  const placed = { name: 'To be', nodes: [{ id: 'a', label: 'A', col: 0, row: 0 }, { id: 'b', label: 'B', col: 0, row: 1 }] };
+  const { report } = builder.buildDiagram({ pages: [{ name: 'As is', nodes: unplacedChain.nodes, edges: unplacedChain.edges }, placed] });
+  eq(report.layout, 'auto', 'one page was placed');
+  eq(Object.keys(report.grid).join(' '), 'pages[0].a pages[0].b pages[0].c', 'and only its nodes are listed');
+});
+
 // -------------------------------------------------------------
 
 finish(haveSources ? null : '(reference-diagram tests skipped: .analysis/sources.local.json not present)');

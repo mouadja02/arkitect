@@ -28,6 +28,11 @@ const NAMED = 'named like a boundary, drawn as a box: move it to `boundaries` (`
   + 'is the entry; set cols and rows to span what it holds) and give each node inside '
   + 'it `parent`';
 
+// On a page the builder placed, a col or row in the pasted entry would leave
+// every node without one at 0, so the entry carries none (#495).
+const NAMED_AUTO = 'named like a boundary, drawn as a box: move it to `boundaries` (`boundary` '
+  + 'is the entry) and give each node inside it `parent`';
+
 // The label's last word, less a trailing number: "Workload Account 2" is an
 // account, "Account service" is not.
 const BOUNDARY_WORDS = /\b(account|vpc|vnet|subnet|region|availability zone|resource group|tenant)$/i;
@@ -44,7 +49,7 @@ const holds = (a, b) => {
 };
 
 // nodes: [{ field, id, plain, box: {x, y, width, height}, width, height,
-// label, col, row }], in spec order. `field` names the node in the report
+// label, col, row, auto }], in spec order. `field` names the node in the report
 // ("nodes[3]", or "pages[1].nodes[3]"); `plain` is whether it draws as a plain
 // shape that could pass for a container; `width`/`height` are what the spec
 // asked for, if it did.
@@ -65,8 +70,8 @@ export function looksLikeBoundary(nodes) {
     if (covers.length) out.push({ field: n.field, node: n.id, covers, hint: COVERS });
     // One entry a node: its size or its cover already sends it to `boundaries`.
     else if (boundaryWord(n.label) && !out.some((o) => o.node === n.id)) {
-      out.push({ field: n.field, node: n.id, named: boundaryWord(n.label).toLowerCase(), hint: NAMED,
-        boundary: { id: n.id, label: n.label, col: n.col ?? 0, row: n.row ?? 0, cols: 1, rows: 1 } });
+      out.push({ field: n.field, node: n.id, named: boundaryWord(n.label).toLowerCase(), hint: n.auto ? NAMED_AUTO : NAMED,
+        boundary: { id: n.id, label: n.label, ...(n.auto ? {} : { col: n.col ?? 0, row: n.row ?? 0, cols: 1, rows: 1 }) } });
     }
   }
   return out;

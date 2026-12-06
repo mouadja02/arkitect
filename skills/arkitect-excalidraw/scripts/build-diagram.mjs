@@ -41,6 +41,7 @@ import { outProblem, replacesForeign, foreignNote, droppedNote, changedNote, uni
 import { readJson } from '../../arkitect-drawio/scripts/lib/read-json.mjs';
 import { looksLikeBoundary } from '../../arkitect-drawio/scripts/lib/fake-boundaries.mjs';
 import { strayMembers, strayNote } from '../../arkitect-drawio/scripts/lib/stray-members.mjs';
+import { autoPlace } from '../../arkitect-drawio/scripts/lib/auto-place.mjs';
 import { namedProducts } from '../../arkitect-drawio/scripts/lib/named-products.mjs';
 import { iconKind, unusedIcon } from '../../arkitect-drawio/scripts/lib/icon-kind.mjs';
 import { fitCell } from '../../arkitect-drawio/scripts/lib/drawio-core.mjs';
@@ -801,7 +802,10 @@ export const changedSince = (text) => {
   return Boolean(carrier) && carrier.customData.arkitectBuilt !== builtPrint(JSON.parse(text).elements ?? []);
 };
 
-function assemble(spec, style) {
+function assemble(written, style) {
+  // A spec that places nothing is placed along its edges (#495).
+  const auto = autoPlace(written);
+  const spec = auto?.page ?? written;
   const EDGE_KINDS = style.edgeKinds;
   // defaulted, not a plain spread: an explicit null is documented as taking the
   // default, and a spread writes it over the default instead, which is how
@@ -816,6 +820,7 @@ function assemble(spec, style) {
   const report = {
     icons: [], iconSources: {}, missingIcons: [], missingNodes: [], opaqueIcons: [], selfCaptioned: [], notes: [], unknownKinds: [], unknownFields: unknownFields(spec, Object.keys(style.tokens)), looksLikeBoundary: [], namesAProduct: [], crossings: [],
     style: { source: style.source, reason: style.reason, file: style.file, overridden: style.overridden, errors: style.errors },
+    ...(auto ? { layout: 'auto', grid: auto.grid } : {}),
   };
   // A known field with a value the format has no word for: written and drawn
   // as the default, and said, as Draw.io does for exit and entry (#380).
@@ -1144,7 +1149,7 @@ function assemble(spec, style) {
     for (const el of produced) nodeOf.set(el.id, n.id);
     geom.set(n.id, box);
     footprints.push({
-      field: `nodes[${i}]`, id: n.id, width: n.width, height: n.height, box, label: n.label, col: n.col, row: n.row,
+      field: `nodes[${i}]`, id: n.id, width: n.width, height: n.height, box, label: n.label, col: n.col, row: n.row, auto: Boolean(auto),
       plain: !['text', 'note', 'icon', 'placeholder', 'actor'].includes(n.kind),
     });
     if (anchor) anchorFor.set(n.id, anchor);
@@ -1159,7 +1164,9 @@ function assemble(spec, style) {
 
   report.looksLikeBoundary = looksLikeBoundary(footprints);
   // The same verdict an icon node would get, so what is listed would draw (#240).
-  const plainShapes = footprints.filter((f) => f.plain).map((f) => (spec.nodes ?? []).find((n) => n.id === f.id));
+  // As the spec wrote them: an entry pasted back with a builder's col would
+  // leave every other node at 0 (#495).
+  const plainShapes = footprints.filter((f) => f.plain).map((f) => (written.nodes ?? []).find((n) => n.id === f.id));
   report.namesAProduct = namedProducts(plainShapes, (text) => {
     const r = unattended(text);
     return r.entry ? r.entry.ref : null;
@@ -1845,6 +1852,8 @@ function main(argv) {
     // Rebuilding with the same seed, spec, style and assets gives the same bytes.
     seed,
     canvas: `${Math.round(view.width)}x${Math.round(view.height)}`,
+    // Only where the builder chose the cells (#495).
+    ...(report.layout ? { layout: report.layout, grid: report.grid } : {}),
     icons: {
       resolved: report.icons.length,
       embedded: report.icons.filter((icon) => icon.kind === 'embedded').map(({ kind, ...icon }) => icon),
