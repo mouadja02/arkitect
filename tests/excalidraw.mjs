@@ -1754,6 +1754,28 @@ test('nodes stacked in one place are an overlap, and an arrow between them blame
   eq(scoped.warnings.join(), '', 'a scope round its one node is no overlap');
 });
 
+// A library icon stacked on a box has a centre a rounding error from the
+// box's, and the router read that as a direction: both exit distances were
+// Infinity, the arrow came out NaN and the build refused the whole spec
+// without naming a node (#532).
+test('an edge between stacked nodes builds when one draws a library icon, and validate names the stack (#532)', () => {
+  const at = { col: 0, row: 0 };
+  const box = { id: 'a', label: 'a', ...at };
+  const icon = (id, n) => ({ id, kind: 'icon', icon: `aws-architecture-icons:${n}`, label: id, ...at });
+  for (const [name, nodes, edge] of [
+    ['box to icon', [box, icon('b', 59)], { from: 'a', to: 'b' }],
+    ['icon to box', [box, icon('b', 59)], { from: 'b', to: 'a' }],
+    ['icon to icon', [icon('a', 59), icon('b', 87)], { from: 'a', to: 'b' }],
+  ]) {
+    const { scene } = builder.buildDiagram({ nodes, edges: [edge] }, { seed: 1 });
+    const arrow = scene.elements.find((el) => el.type === 'arrow');
+    assert([arrow.x, arrow.y, arrow.width, arrow.height].every(Number.isFinite), `${name}: the arrow is placed`);
+    const bare = validator.validateScene(scene).warnings.filter((w) => w.includes('zero length'));
+    eq(bare.length, 1, `${name}: one bare arrowhead: ${bare.join(' | ')}`);
+    assert(bare[0].includes('(node "a")') && bare[0].includes('(node "b")') && bare[0].includes('sit on top of each other'), `${name}: names the stack: ${bare[0]}`);
+  }
+});
+
 // The builder's ids are random and appear in no spec, so an agent had to map
 // each warning back to a node before it could fix anything (#353).
 test('every built element names its spec entry, and validate names it after the id (#353)', () => {

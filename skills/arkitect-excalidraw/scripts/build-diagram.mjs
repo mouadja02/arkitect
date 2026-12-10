@@ -170,7 +170,9 @@ function anchorOn(box, towards, gap, under = null) {
   const cy = box.y + box.height / 2;
   const dx = towards.x - cx;
   const dy = towards.y - cy;
-  if (dx === 0 && dy === 0) return { x: cx, y: cy };
+  // Centres a rounding error apart are one centre: past this, exit() below is
+  // Infinity on both axes and the point comes out NaN (#532).
+  if (Math.abs(dx) <= 1e-6 && Math.abs(dy) <= 1e-6) return { x: cx, y: cy };
   const exit = (halfW, halfH) => Math.min(
     Math.abs(dx) > 1e-6 ? halfW / Math.abs(dx) : Infinity,
     Math.abs(dy) > 1e-6 ? halfH / Math.abs(dy) : Infinity,

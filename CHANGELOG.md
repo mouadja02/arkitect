@@ -22,6 +22,7 @@ separate file, no naming scheme, no required format beyond that.
 ### Fixed
 
 - The report check now counts a build run from a script the session wrote with a heredoc or a PowerShell here-string (#410), where `cat > rebuild.sh <<'EOF' … EOF` and then `bash rebuild.sh` left that session's reports unchecked. `cat >`, `cat >>`, `tee`, `Set-Content`, `Add-Content` and `Out-File` are read as the write; `bash F`, `sh F`, `zsh F`, `pwsh -File F`, `source F`, `. F` or the file run by its path, as the run. The body comes from the transcript, so no file is read. A script never run, or run with `node`, still counts for nothing (#400). Not followed: a script written any other way, such as by the Write tool, and a run that spells the path differently from the write, as after a `cd`. Claude Code only, like the hook; no command or output changes.
+- An Excalidraw edge between two stacked nodes builds when one of them draws a library icon (#532). The two centres differed by a rounding error, which the router read as a direction: both exit distances were Infinity, the arrow came out non-finite and the whole spec was refused with an error naming a generated id. Centres within a micro-pixel are now one centre, so the build succeeds and `validate` names the stack, as it does for two boxes (#351). A spec that built before draws the same.
 
 ## [2.5.2] — 2026-12-05
 
