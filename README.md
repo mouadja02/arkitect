@@ -32,6 +32,33 @@ it reports.
 
 </div>
 
+A spec is this small:
+
+```json
+{ "title": "Order pipeline",
+  "boundaries": [{ "id": "svc", "label": "Order service", "color": "blue" }],
+  "nodes": [
+    { "id": "api", "kind": "round", "label": "Orders API", "accent": "blue", "parent": "svc" },
+    { "id": "bus", "kind": "icon", "icon": "rabbitmq", "label": "RabbitMQ", "parent": "svc" },
+    { "id": "worker", "kind": "round", "label": "Worker", "accent": "blue", "parent": "svc" },
+    { "id": "db", "kind": "icon", "icon": "postgres", "label": "Postgres" },
+    { "id": "why", "kind": "note", "label": "Assumes a message can arrive twice" }
+  ],
+  "edges": [
+    { "from": "api", "to": "bus", "label": "publishes" },
+    { "from": "bus", "to": "worker", "kind": "async" },
+    { "from": "worker", "to": "db", "label": "writes" }
+  ] }
+```
+
+<div align="center">
+
+<img src="skills/arkitect-excalidraw/assets/templates/readme-example.png" width="820" alt="The order pipeline that spec builds: an API, RabbitMQ and a worker inside a service boundary, writing to Postgres">
+
+<sub>That is everything the agent wrote. Placement, sides, routes, label places, the legend and the icon artwork are the builder's.</sub>
+
+</div>
+
 ## Install
 
 ```bash

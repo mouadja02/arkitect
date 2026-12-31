@@ -11,6 +11,10 @@ separate file, no naming scheme, no required format beyond that.
 
 ## [Unreleased]
 
+### Added
+
+- The README shows a spec beside the picture it builds (#500): 14 lines, five nodes, one boundary and three edges, with no coordinates, and the Excalidraw drawing the builder makes of them. It ships as `readme-example` in the Excalidraw templates, rendered with `--embed`, so the picture opens as the editable scene. Tests hold the printed spec to the committed file, and the picture to a `--defaults` build of it. No skill points at it, and nothing a build draws changes.
+
 ### Changed
 
 - The interview ladder leaves the default reading path of both drawing skills (#446, Refs #422). The ten questions, the one-question-at-a-time paragraph and the stop rule move, word for word, to `references/interview.md` in each engine. `SKILL.md` keeps the decision whether to ask, and step 1 now says to read that file before asking or when carrying on an interview, above the unchanged one-question sentence. `AGENTS.md` §2.1 points at the file. Draw.io's `SKILL.md` plus its largest pattern falls from 11,905 to 10,732 bytes and Excalidraw's from 11,998 to 10,821, of 12,000; a run that interviews reads one more file, about 1.4 KB. No command or output changes. Whether the interview behaves differently is for the eval to say.

@@ -643,7 +643,9 @@ test('the count guard catches a drifted number and a dropped sentence (#78)', ()
 test('each template picture the README shows holds the diagram it was rendered from, and spec reads it back (#482)', () => {
   const shown = [...readFileSync(join(ROOT, 'README.md'), 'utf8').matchAll(/<img src="([^"]+\.png)"/g)].map((m) => m[1])
     .filter((p) => /^skills\/arkitect-(?:drawio|excalidraw)\/assets\/templates\//.test(p));
-  eq(shown.map((p) => p.split('/')[1]).sort().join(' '), 'arkitect-drawio arkitect-excalidraw', 'the README shows one template picture of each engine');
+  eq(shown.map((p) => `${p.split('/')[1]}/${p.split('/').pop()}`).sort().join(' '),
+    'arkitect-drawio/starter-architecture.png arkitect-excalidraw/aws-data-platform.png arkitect-excalidraw/readme-example.png',
+    'the template pictures the README shows');
   for (const image of shown) {
     const engine = image.split('/')[1].replace('arkitect-', '');
     const source = image.replace(/\.png$/, engine === 'drawio' ? '.drawio' : '.excalidraw');
@@ -655,6 +657,37 @@ test('each template picture the README shows holds the diagram it was rendered f
     eq(fromImage.status, 0, `${image}: ${fromImage.stderr}`);
     eq(fromImage.stdout, spec(source).stdout, `${image}: spec prints the template's spec`);
   }
+});
+
+// The README prints a spec above the picture it builds, and says that is everything
+// the agent wrote (#500). The test above and the freshness check hold the picture to
+// the committed spec; this holds the printed spec to the same file, and to what is
+// said of it: short, and with nothing in it that places or routes.
+const README_SPEC = 'skills/arkitect-excalidraw/assets/templates/readme-example.spec.json';
+const PLACING_FIELDS = ['col', 'row', 'cols', 'rows', 'width', 'height', 'size', 'layout', 'route', 'exit', 'entry', 'labelPos', 'legend'];
+function readmeSpecProblems(readme, committed) {
+  const block = /```json\n([\s\S]*?)```\s+<div align="center">\s+<img src="([^"]+)"/.exec(readme);
+  if (!block) return ['README.md no longer shows a json spec with its picture right under it'];
+  const problems = [];
+  if (block[1] !== committed) problems.push(`the spec README.md prints is not ${README_SPEC}: copy the file into the block`);
+  if (block[2] !== README_SPEC.replace('.spec.json', '.png')) problems.push(`the picture under the README's spec is ${block[2]}`);
+  const lines = committed.trimEnd().split('\n').length;
+  if (lines > 15) problems.push(`the README's spec is ${lines} lines; keep it to 15`);
+  const placed = PLACING_FIELDS.filter((k) => committed.includes(`"${k}":`));
+  if (placed.length) problems.push(`the README says the builder places everything, and its spec sets ${placed.join(', ')}`);
+  return problems;
+}
+
+test('the spec the README prints is the committed one, short, and places nothing itself (#500)', () => {
+  const lf = (rel) => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+  const readme = lf('README.md');
+  const committed = lf(README_SPEC);
+  eq(readmeSpecProblems(readme, committed).join('\n        '), '', "the README's spec");
+  const caught = (r, c, what) => assert(readmeSpecProblems(r, c).some((p) => p.includes(what)), `went unreported: ${what}`);
+  caught(readme.replace('"Orders API"', '"Order API"'), committed, 'README.md prints is not');
+  caught(readme.replace('templates/readme-example.png', 'templates/starter-architecture.png'), committed, 'the picture under');
+  caught(readme, committed.replace('"kind": "async"', '"kind": "async", "exit": "top"'), 'its spec sets exit');
+  caught(readme, `${committed}\n\nx`, 'keep it to 15');
 });
 
 // The README's Node badge said ≥20 two majors after the floor became 22, and
