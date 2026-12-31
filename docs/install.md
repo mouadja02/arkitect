@@ -88,7 +88,12 @@ The plugin also carries six hooks:
   `.excalidraw`, it refuses one the session has not analyzed, and one over
   64 KB at all, naming the analyze command to run, `--cells --labels` for a
   Draw.io file so no one greps it for a label and prints its artwork (#523).
-  A line range passes (#342).
+  A line range passes (#342). A `Bash` or `PowerShell` command that prints a
+  diagram with `cat`, `head`, `sed`, `grep` or another text tool is held to the
+  same rule; once analyzed, printing part of a large one passes. Building,
+  validating, copying, counting and redirecting pass, and so does a route it
+  does not follow, such as `grep -r` on a folder, `find -exec` or a script
+  (#533).
 - `hooks/install-write.mjs`: before a shell command, `Write` or `Edit`, it
   refuses one that would write inside the plugin, which the next update
   replaces: a `mkdir`, a redirect or an `--out` after a `cd` into a skill
@@ -102,8 +107,9 @@ The plugin also carries six hooks:
   asked about (#487).
 
 None reads anything but the prompt, a `*.spec.json` it names, the last reply,
-the size of a diagram about to be read, the session's tool calls, the path
-a command or edit is about to write and the name of an MCP tool about to run.
+the name and size of a diagram about to be read, the session's tool calls, the
+shell command about to run, the path a command or edit is about to write and
+the name of an MCP tool about to run.
 None blocks a prompt.
 
 ## npm

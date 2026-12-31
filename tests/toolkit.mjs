@@ -3806,7 +3806,7 @@ test('the report check sends back a link to the hosted editor, once, with the pa
 const readHook = await import(pathToFileURL(join(ROOT, 'hooks', 'diagram-read.mjs')).href);
 test('a whole Read of a diagram is refused until it is analyzed, and always when it is large (#342)', () => {
   const pre = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8')).hooks.PreToolUse;
-  eq(JSON.stringify(pre[0]), JSON.stringify({ matcher: 'Read', hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/diagram-read.mjs"' }] }), 'a Read hook');
+  eq(JSON.stringify(pre[0]), JSON.stringify({ matcher: 'Read|Bash|PowerShell', hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/diagram-read.mjs"' }] }), 'a Read and shell hook (#533)');
   const { refusalFor, respond, LARGE } = readHook;
   const dir = mkdtempSync(join(tmpdir(), 'arkitect-read-'));
   try {
@@ -3852,6 +3852,112 @@ test('a whole Read of a diagram is refused until it is analyzed, and always when
       const quiet = run(input);
       eq([quiet.status, quiet.stdout].join('|'), '0|', `silent and exit 0 on ${input.slice(0, 40)}`);
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The Read rule stopped at Read: `head -c 1500` and `grep -o` on the same file
+// went through the shell, artwork and all (#533).
+test('a shell command that prints a diagram is held to the Read rule, and one that only names it is not (#533)', () => {
+  const { refusalFor, LARGE } = readHook;
+  const dir = mkdtempSync(join(tmpdir(), 'arkitect-shell-read-'));
+  try {
+    mkdirSync(join(dir, 'diagrams'));
+    const big = join(dir, 'diagrams', 'platform.drawio');
+    writeFileSync(big, `<mxfile>${'x'.repeat(LARGE)}</mxfile>`);
+    writeFileSync(join(dir, 'diagrams', 'checkout.drawio'), '<mxfile agent="x"><diagram/></mxfile>');
+    writeFileSync(join(dir, 'scene.excalidraw'), JSON.stringify({ files: { a: { dataURL: 'x'.repeat(LARGE) } } }));
+    writeFileSync(join(dir, 'notes.md'), 'platform.drawio');
+    const transcript = join(dir, 't.jsonl');
+    const ran = (command) => writeFileSync(transcript, JSON.stringify({ message: { role: 'assistant',
+      content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } }));
+    const shell = (command, tool_name = 'Bash') => refusalFor({ hook_event_name: 'PreToolUse', tool_name, cwd: dir,
+      transcript_path: transcript, tool_input: { command } });
+
+    ran('ls');
+    const prints = [
+      // The two eval traces of #533, then the other ways to the same bytes.
+      'head -c 1500 diagrams/checkout.drawio',
+      "grep -o '<mxCell[^>]*>' diagrams/platform.drawio | sed 's/style=\"[^\"]*\"//' | cut -c1-400",
+      'cat diagrams/platform.drawio',
+      `cat '${big}'`,
+      "sed -n '1,40p' diagrams/platform.drawio",
+      'cd diagrams && tail -n 5 platform.drawio',
+      'F=diagrams/platform.drawio; grep -o "value=.*" "$F"',
+      'head -c 300 diagrams/*.drawio',
+      'grep -n -e Orders diagrams/platform.drawio 2>/dev/null | head -5',
+      "awk '/Orders/' diagrams/platform.drawio",
+      "tr '>' '\\n' < diagrams/platform.drawio | grep Orders",
+      'ls -la diagrams; cat diagrams/platform.drawio 2>&1 | head -20',
+      'for i in 1; do cat diagrams/platform.drawio; done',
+      'cat diagrams/platform.drawio | tee copy.xml',
+      'grep -o label scene.excalidraw',
+      'for f in diagrams/*.drawio; do head -c 400 "$f"; done',
+      '(cd diagrams && cat platform.drawio)',
+      'LC_ALL=C grep -nE -A 2 Orders diagrams/platform.drawio',
+      '/usr/bin/cat < diagrams/platform.drawio',
+    ];
+    for (const command of prints) assert(/so it was not run/.test(shell(command) ?? ''), `refused: ${command}\n${shell(command)}`);
+    for (const command of ['Get-Content diagrams/platform.drawio -TotalCount 5', 'gc -Path diagrams\\platform.drawio | Select-Object -First 5',
+      'Select-String -Path diagrams/platform.drawio -Pattern Orders', '$f = "diagrams/platform.drawio"; Get-Content $f']) {
+      if (command.includes('\\') && process.platform !== 'win32') continue;
+      assert(shell(command, 'PowerShell'), `refused in PowerShell: ${command}`);
+    }
+    const said = shell('cat diagrams/platform.drawio');
+    assert(/^Arkitect: this would print platform\.drawio \(\d+ KB\)/.test(said) && said.includes('--page 0 --cells --labels')
+      && said.includes('analyze-drawio.mjs') && /the shell still works/.test(said), `names the analyzer: ${said}`);
+    assert(said.includes(`"${big}"`), `the command it hands over runs from any folder: ${said}`);
+    assert(!shell('cat scene.excalidraw').includes('--labels'), 'a scene has no labels flag');
+
+    // Naming the file, counting it, copying it or writing it prints none of it.
+    const passes = [
+      'node bin/arkitect.mjs drawio validate diagrams/platform.drawio',
+      'arkitect drawio spec diagrams/platform.drawio > edit.json',
+      'arkitect drawio build spec.json --out diagrams/platform.drawio 2>&1 | head -40',
+      'arkitect drawio analyze diagrams/platform.drawio --page 0 --cells --labels | grep Orders',
+      'arkitect drawio analyze diagrams/platform.drawio --cells && grep -n Orders diagrams/platform.drawio',
+      'ls -la diagrams/platform.drawio && wc -c diagrams/platform.drawio',
+      'cp diagrams/platform.drawio diagrams/copy.drawio',
+      'cat diagrams/platform.drawio | wc -c',
+      'grep -o "<mxCell" diagrams/platform.drawio 2>&1 | wc -l',
+      'grep -c mxCell diagrams/platform.drawio',
+      'grep -lq agent diagrams/platform.drawio',
+      'cat diagrams/platform.drawio > copy.xml',
+      'head -c 200 diagrams/platform.drawio >/dev/null',
+      "sed -i 's/a/b/' diagrams/checkout.drawio",
+      "cat > diagrams/checkout.drawio <<'EOF'\n<mxfile>cat diagrams/platform.drawio</mxfile>\nEOF",
+      'cat notes.md',
+      'cat notes.md # not diagrams/platform.drawio',
+      'cat diagrams/missing.drawio',
+      'cd diagrams && grep -n platform.drawio ../notes.md',
+      'echo "cat diagrams/platform.drawio"',
+      'git diff --stat diagrams/platform.drawio',
+      'cd diagrams && grep -A 3 platform.drawio ../notes.md',
+      'N=$(grep -o "<mxCell" diagrams/platform.drawio | head -1)',
+      'cat "$UNSET/platform.drawio"',
+      'type diagrams/platform.drawio',
+      '',
+    ];
+    for (const command of passes) eq(shell(command), null, `passes: ${command}`);
+    for (const command of ['Select-String -Path diagrams/platform.drawio -Pattern Orders -Quiet', 'Get-Content diagrams/platform.drawio | Measure-Object -Line',
+      'Copy-Item diagrams/platform.drawio copy.xml']) eq(shell(command, 'PowerShell'), null, `passes in PowerShell: ${command}`);
+
+    // Analyzed, a targeted read passes, as a line range does for Read; the
+    // whole of a large file still does not.
+    ran('arkitect drawio analyze diagrams/platform.drawio --page 0 --cells --labels');
+    for (const command of ['grep -n Orders diagrams/platform.drawio', "sed -n '10,12p' diagrams/platform.drawio",
+      'cat diagrams/platform.drawio | grep Orders']) eq(shell(command), null, `analyzed: ${command}`);
+    assert(/whole/.test(shell('cat diagrams/platform.drawio') ?? ''), 'a whole print of a large file, analyzed or not');
+    assert(shell('cat diagrams/checkout.drawio'), 'an analysis of another file does not count');
+    ran('arkitect drawio analyze diagrams/checkout.drawio');
+    eq(shell('cat diagrams/checkout.drawio'), null, 'a small file, once analyzed');
+
+    const run = (command) => spawnSync(process.execPath, [join(ROOT, 'hooks', 'diagram-read.mjs')], { encoding: 'utf8',
+      input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', cwd: dir, tool_input: { command } }) });
+    assert(/"deny"/.test(run('cat diagrams/platform.drawio').stdout), 'from the CLI');
+    const quiet = run('ls diagrams');
+    eq([quiet.status, quiet.stdout].join('|'), '0|', 'silent on any other command');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
