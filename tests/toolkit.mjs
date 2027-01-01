@@ -8,7 +8,7 @@
 // Offline and deterministic, like the others.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, rmSync, mkdirSync, chmodSync, mkdtempSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, rmSync, mkdirSync, chmodSync, mkdtempSync, realpathSync, symlinkSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -2700,7 +2700,7 @@ test('scripts/eval.sh runs one case that writes a file first, and stops there if
   const env = { ...process.env, HOME: dir, PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`,
     STUB_RESULT: join(dir, 'suite.json'), STUB_PREFLIGHT: join(dir, 'preflight.json'), STUB_CALLS: calls };
   const run = (score, args = []) => {
-    writeFileSync(join(dir, 'preflight.json'), JSON.stringify({ cases: [{ name: 'preflight-case-can-write', arms: { with: [{ score, tracePath: trace,
+    writeFileSync(join(dir, 'preflight.json'), JSON.stringify({ claudeVersion: '2.1.337', cases: [{ name: 'preflight-case-can-write', arms: { with: [{ score, tracePath: trace,
       graders: [{ name: 'wrote-its-working-directory', passed: score === 1 }] }] } }], aggregates: {} }));
     rmSync(calls, { force: true });
     const r = spawnSync('bash', ['scripts/eval.sh', '--out', join(dir, 'out'), ...args], { cwd: ROOT, encoding: 'utf8', env });
@@ -2719,6 +2719,9 @@ test('scripts/eval.sh runs one case that writes a file first, and stops there if
   eq(readOnly.status, 2, `a read-only sandbox stops the run:\n${readOnly.stderr}`);
   eq(readOnly.calls, 'preflight', 'before the suite');
   assert(readOnly.stderr.includes('a case cannot write its own working directory'), `and says why:\n${readOnly.stderr}`);
+  assert(readOnly.stderr.includes('Claude Code 2.1.337 ran it read-only'), `naming the version (#516):\n${readOnly.stderr}`);
+  assert(readOnly.stderr.includes('set TMPDIR') && readOnly.stderr.includes('npm install --prefix ~/claude-2.1.302 @anthropic-ai/claude-code@2.1.302')
+    && readOnly.stderr.includes('PATH=~/claude-2.1.302/node_modules/.bin:$PATH scripts/eval.sh'), `and what to run instead (#516):\n${readOnly.stderr}`);
 
   writeFileSync(trace, '');
   const other = run(0);
@@ -2730,6 +2733,65 @@ test('scripts/eval.sh runs one case that writes a file first, and stops there if
   const skipped = run(0, ['--no-preflight']);
   eq(skipped.status, 0, skipped.stderr);
   eq(skipped.calls, 'suite', '--no-preflight skips it');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// On Linux `claude plugin eval` roots each run in TMPDIR and its sandbox denies
+// writes to all of /tmp, /var/tmp, /dev/shm and /run/shm, so the script's own
+// temp dir under /tmp made every case read-only (#516). `uname` is a stub, so
+// both answers are checked on either system; the stub `claude` records where
+// each run would go.
+test('scripts/eval.sh keeps its runs out of the folders the Linux eval sandbox makes read-only (#516)', () => {
+  const sh = readFileSync(join(ROOT, 'scripts', 'eval.sh'), 'utf8');
+  assert(!/mktemp -d "\$\{TMPDIR:-\/tmp\}/.test(sh), 'the isolated HOME is made straight in TMPDIR again');
+  // The script refuses Windows itself, so here only the text above is checked.
+  if (process.platform === 'win32') return;
+  const dir = join(TMP, 'eval-tmp');
+  const bin = join(dir, 'bin');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(bin, { recursive: true });
+  const stub = (name, body) => { writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`); chmodSync(join(bin, name), 0o755); };
+  stub('claude', ['echo "$TMPDIR" >> "$STUB_SEEN"',
+    'while [ $# -gt 0 ]; do [ "$1" = --json ] && cp "$STUB_RESULT" "$2"; shift; done; exit 0'].join('\n'));
+  stub('bwrap', 'exit 0');
+  stub('socat', 'exit 0');
+  const result = join(dir, 'result.json');
+  writeFileSync(result, JSON.stringify({ cases: [{ name: 'c', arms: { with: [{ score: 1, graders: [{ name: 'g', passed: true }] }] } }], aggregates: {} }));
+  const seen = join(dir, 'seen');
+  const run = (os, tmpdir, args = []) => {
+    stub('uname', `echo ${os}`);
+    rmSync(seen, { force: true });
+    const env = { ...process.env, HOME: dir, PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`, STUB_RESULT: result, STUB_SEEN: seen };
+    delete env.TMPDIR;
+    if (tmpdir) env.TMPDIR = tmpdir;
+    const r = spawnSync('bash', ['scripts/eval.sh', '--out', join(dir, 'out'), ...args], { cwd: ROOT, encoding: 'utf8', env });
+    eq(r.status, 0, `${os}, TMPDIR ${tmpdir}:\n${r.stdout.slice(-400)}${r.stderr}`);
+    return readFileSync(seen, 'utf8').trim().split('\n');
+  };
+  const own = join(dir, 'own');
+  mkdirSync(own);
+  const kept = run('Linux', own);
+  eq(kept.length, 2, 'the preflight and the suite both ran');
+  assert(kept.every((t) => t.startsWith(`${own}/arkitect-eval-home.`)), `a TMPDIR of your own is used as it is: ${kept}`);
+  const mac = run('Darwin', null);
+  assert(mac.every((t) => t.startsWith('/tmp/arkitect-eval-home.')), `macOS is left alone: ${mac}`);
+
+  // A checkout under /tmp has its stand-in home there too, and no better place.
+  const denied = /^\/(tmp|var\/tmp|dev\/shm|run\/shm)\//;
+  if (denied.test(`${realpathSync(dir)}/`)) { console.log('      (this checkout is under a temp folder, so the move was not checked)'); }
+  else {
+    const cache = join(dir, '.cache', 'arkitect-eval');
+    const link = join(dir, 'link');
+    symlinkSync('/tmp', link);
+    // macOS resolves /tmp to /private/tmp, so a link to it says nothing there.
+    for (const tmpdir of [null, '/tmp', '/tmp/', '/var/tmp', ...(process.platform === 'linux' ? [link] : [])]) {
+      const moved = run('Linux', tmpdir);
+      eq(moved.length, 2, 'the preflight and the suite both ran');
+      assert(moved.every((t) => t.startsWith(`${cache}/arkitect-eval-home.`)), `TMPDIR ${tmpdir} moves to ~/.cache: ${moved}`);
+      eq(readdirSync(cache).length, 0, 'and nothing is left there');
+    }
+    eq(run('Linux', '/tmp', ['--no-preflight', '--', '--keep-temp']).join(), cache, 'dirs you asked to keep are made there too');
+  }
   rmSync(dir, { recursive: true, force: true });
 });
 

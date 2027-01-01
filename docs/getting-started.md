@@ -75,7 +75,7 @@ arkitect excalidraw build edit.json --out docs/orders.excalidraw
 ```
 
 Use `drawio` and a `.drawio` file for the other engine. `--with-edits` keeps what
-you moved or relabelled in the editor and names what a spec cannot hold, such as
+you moved, resized or relabelled in the editor and names what a spec cannot hold, such as
 a colour; a rebuild replaces that and keeps a backup of it. [cli.md](cli.md#excalidraw)
 has the complete editing behaviour for both engines.
 

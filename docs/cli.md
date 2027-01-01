@@ -61,7 +61,7 @@ arkitect drawio render docs/arch.drawio --all --out-dir .analysis/renders
 arkitect drawio analyze docs/arch.drawio --page 0 --cells   # a row per cell; --all, every key; --labels, each label
 arkitect drawio analyze docs/arch.drawio --find "Checkout API"
 arkitect drawio backup docs/arch.drawio                # before an edit the builder doesn't make
-arkitect drawio spec docs/arch.drawio > edit.json      # the spec it was built from; --with-edits, and what you moved or relabelled
+arkitect drawio spec docs/arch.drawio > edit.json      # the spec it was built from; --with-edits, and what you moved, resized or relabelled
 arkitect drawio pattern 1                              # one section of the pattern catalog; no N lists them
 arkitect drawio packs --verify                         # committed packs against their pins
 arkitect drawio sheets --pack azure                    # a pack as a labelled grid
@@ -99,7 +99,7 @@ arkitect excalidraw validate docs/arch.excalidraw
 arkitect excalidraw render docs/arch.excalidraw --out-dir .analysis/renders
 arkitect excalidraw analyze docs/arch.excalidraw --cells   # a row per spec entry; --all, per element
 arkitect excalidraw backup docs/arch.excalidraw
-arkitect excalidraw spec docs/arch.excalidraw > edit.json   # the spec it was built from; --with-edits, and what you moved or relabelled
+arkitect excalidraw spec docs/arch.excalidraw > edit.json   # the spec it was built from; --with-edits, and what you moved, resized or relabelled
 arkitect excalidraw pattern 6                          # one section of the pattern catalog
 arkitect excalidraw learn --sources <files> --merge
 arkitect excalidraw findings --derive
@@ -124,19 +124,22 @@ a text's size and place, an arrow's route (#403).
 
 ### Keeping what you changed in an editor
 
-`spec <file> --with-edits`, in both engines, prints the carried spec with two
+`spec <file> --with-edits`, in both engines, prints the carried spec with three
 kinds of edit folded in (#494): a node or boundary you moved gets the `col` and
-`row` of where it now sits, as fractions of a cell, and a node, boundary, edge or
-title you retyped gets its new text. Building that over the file draws them
-within a pixel of where you put them, and routes connectors and sizes boundaries
-again around them. An icon that was found by its label keeps its mark under the
-new one: the old label is written as its `icon`.
+`row` of where it now sits, as fractions of a cell, a node you resized gets its
+`width` and `height`, and a node, boundary, edge or title you retyped gets its
+new text. Building that over the file draws them within a pixel or so of how you
+left them, and routes connectors and sizes boundaries again around them. An icon
+that was found by its label keeps its mark under the new one: the old label is
+written as its `icon`.
 
 It works by building the carried spec again and comparing, so build with the same
 style: pass `--defaults` to both or to neither. On stderr it says what it folded
-in, then each change it could not carry and why: `restyled`, `resized`,
-`rerouted`, `reconnected`, `text formatting`, `added`, `deleted`, a shape copied
-in the app, one taken out of its boundary (its new place is kept, its `parent` is
+in, then each change it could not carry and why: `restyled`, `resized` (a boundary,
+a Draw.io mark stretched out of its proportions, or an Excalidraw icon, cylinder,
+actor or node with a sublabel, which the app scales with its text), `rerouted`,
+`reconnected`, `text formatting`, `added`, `deleted`, a shape copied in the app,
+one taken out of its boundary (its new place is kept, its `parent` is
 yours to change), a boundary moved apart from what it holds. Those are replaced by
 a rebuild, which names them and keeps the backup, as above; an edit that is in the
 spec is not named. A spec that placed nothing itself (#495) comes back with a
