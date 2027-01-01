@@ -1,0 +1,14 @@
+{ "title": "Order pipeline",
+  "boundaries": [{ "id": "svc", "label": "Order service", "color": "blue" }],
+  "nodes": [
+    { "id": "api", "kind": "round", "label": "Orders API", "accent": "blue", "parent": "svc" },
+    { "id": "bus", "kind": "icon", "icon": "rabbitmq", "label": "RabbitMQ", "parent": "svc" },
+    { "id": "worker", "kind": "round", "label": "Worker", "accent": "blue", "parent": "svc" },
+    { "id": "db", "kind": "icon", "icon": "postgres", "label": "Postgres" },
+    { "id": "why", "kind": "note", "label": "Assumes a message can arrive twice" }
+  ],
+  "edges": [
+    { "from": "api", "to": "bus", "label": "publishes" },
+    { "from": "bus", "to": "worker", "kind": "async" },
+    { "from": "worker", "to": "db", "label": "writes" }
+  ] }

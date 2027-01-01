@@ -4035,10 +4035,11 @@ const TEMPLATE_SEED = 1;
 const rebuildHint = (name) => `node bin/arkitect.mjs excalidraw build skills/arkitect-excalidraw/assets/templates/${name}.spec.json `
   + `--out <tmp> --defaults --seed ${TEMPLATE_SEED}`;
 
-// Both shipped examples are read by the agent before it writes a spec, so a
-// stale one teaches the wrong thing. The PNG matters as much as the JSON here:
-// it is the thing that actually gets looked at.
-for (const name of ['starter-architecture', 'aws-data-platform']) {
+// The agent reads the first two before it writes a spec, and the README prints the
+// third above its picture (#500), so a stale one teaches the wrong thing. The PNG
+// matters as much as the JSON here: it is the thing that actually gets looked at.
+const COMMITTED_EXAMPLES = ['starter-architecture', 'aws-data-platform', 'readme-example'];
+for (const name of COMMITTED_EXAMPLES) {
   test(`the ${name} example is committed, valid and matches its spec`, () => {
     const specPath = join(SKILL, 'assets', 'templates', `${name}.spec.json`);
     const scenePath = join(SKILL, 'assets', 'templates', `${name}.excalidraw`);
@@ -4226,10 +4227,10 @@ test('without an override a build draws the shipped Excalidraw house style (#90)
 // A committed example is shared: it must build the same on a maintainer's
 // machine with a personal override as on CI with none (#50). buildDiagram()
 // never reads the store, and the CLI's --defaults skips it.
-test('both committed Excalidraw examples build exactly even with a personal override on the machine (#50, #90)', () => {
+test('every committed Excalidraw example builds exactly even with a personal override on the machine (#50, #90)', () => {
   clearStore();
   plantOverride(PERSONAL);
-  for (const name of ['starter-architecture', 'aws-data-platform']) {
+  for (const name of COMMITTED_EXAMPLES) {
     const specPath = join(TEMPLATES, `${name}.spec.json`);
     const committed = join(TEMPLATES, `${name}.excalidraw`);
     eq(driftFrom(committed, builder.buildDiagram(readScene(specPath)).scene), null, `${name}: buildDiagram() ignores the store`);

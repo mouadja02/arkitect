@@ -13,6 +13,7 @@ separate file, no naming scheme, no required format beyond that.
 
 ### Added
 
+- The README shows a spec beside the picture it builds (#500): 14 lines, five nodes, one boundary and three edges, with no coordinates, and the Excalidraw drawing the builder makes of them. It ships as `readme-example` in the Excalidraw templates, rendered with `--embed`, so the picture opens as the editable scene. Tests hold the printed spec to the committed file, and the picture to a `--defaults` build of it. No skill points at it, and nothing a build draws changes.
 - `arkitect <engine> spec <file> --with-edits`, in both engines, prints the carried spec with what someone moved or relabelled in an editor folded in, so the next rebuild keeps it (#494, Refs #403). A moved node or boundary gets the fractional `col` and `row` of where it sits, and a retyped node, boundary, edge or title its new text; every other change (a colour, a size, a route, a shape added, copied or deleted) is named on stderr as not carried. An icon found by its label keeps its mark when it is relabelled. Plain `spec` prints what it did, and its warning about an edited file now names the flag. A rebuild no longer lists a moved or relabelled shape in `notes`, or keeps a `-kept` backup for it, when the new build draws it as the file has it; anything it does replace is named and kept as before. `AGENTS.md` and both `references/editing.md` use the flag, so how agents edit a file someone touched is for the eval to say.
 
 ### Changed
