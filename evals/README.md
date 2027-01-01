@@ -345,10 +345,18 @@ Caveats:
   first version reported is 2.1.304, and 2.1.358 still writes that rule; 2.1.302
   ran the suite
   ([anthropics/claude-code#104631](https://github.com/anthropics/claude-code/issues/104631)).
-  `scripts/eval.sh` puts the runs in `~/.cache/arkitect-eval` instead, unless
+  `scripts/eval.sh` puts the runs in `~/.cache/arkitect` instead, unless
   your `TMPDIR` is already outside those four (#516). Set `TMPDIR` the same way
   to drive `claude plugin eval` yourself. If the preflight still finds a
   read-only file system, it prints the commands that run 2.1.302.
+- **On Linux, keep that `TMPDIR` short.** The sandbox makes its sockets below it,
+  and `socat` refuses a path over 108 characters: every Bash call then fails with
+  "Failed to create bridge sockets". The script's own folders leave room for a
+  home folder of 22 characters, and it warns when a path is longer (#516).
+- **Ubuntu's own `bwrap` profile stops the sandbox too.** On 26.04, AppArmor's
+  `bwrap-userns-restrict` denies it the capabilities it needs, and the preflight
+  quotes `apply-seccomp: … nested userns is capability-restricted`. Nothing in
+  this repository changes that: run the suite on a machine without the profile.
 - `claude plugin eval` refuses every case of a plugin that holds a hard link
   anywhere in it: "a file in the plugin has more than one name". The test
   suite's two #391 tests make such links under `tests/output/`; they remove

@@ -60,9 +60,10 @@ Before the suite, one haiku run of scripts/eval-preflight writes a file in its
 working directory, for about a cent. If it cannot, nothing else runs and the
 script exits 2: a full run would measure the sandbox, not the plugin.
 
-On Linux the runs' folders go in ~/.cache/arkitect-eval when TMPDIR is unset or
+On Linux the runs' folders go in ~/.cache/arkitect when TMPDIR is unset or
 under /tmp, /var/tmp, /dev/shm or /run/shm, where Claude Code's eval sandbox
-lets no case write (#516). Any other TMPDIR is used as it is.
+lets no case write (#516). Any other TMPDIR is used as it is; keep it short, for
+the sandbox's sockets go under it and a socket's path holds 108 characters.
 
 The run fails if a tier-1 case scores below 1, a run errors, or a case falls
 below its baseline; tiers 2 and 3 are expected below 1 (evals/README.md).
@@ -170,21 +171,27 @@ write_denied() {
 }
 TMP_BASE="${TMPDIR:-/tmp}"
 if [ "$(uname -s)" = "Linux" ] && write_denied "$TMP_BASE" && ! write_denied "$HOME"; then
-  TMP_BASE="$HOME/.cache/arkitect-eval"
+  TMP_BASE="$HOME/.cache/arkitect"
   mkdir -p "$TMP_BASE" || die "cannot create $TMP_BASE"
 fi
 
 # Only the two paths Claude Code needs to know who you are. Nothing else from
 # the real home is visible, so ~/.docker is simply not there to be refused.
-SANDBOX_HOME="$(mktemp -d "$TMP_BASE/arkitect-eval-home.XXXXXX")" || die "cannot create a folder in $TMP_BASE"
+# The names are short because the sandbox makes its sockets below them, and socat
+# refuses a path over 108 characters (#516).
+SANDBOX_HOME="$(mktemp -d "$TMP_BASE/ae.XXXXXX")" || die "cannot create a folder in $TMP_BASE"
 # Each run's trace.jsonl lives in a temp dir that `claude plugin eval` deletes
 # unless told --keep-temp, so a reply a grader failed could not be read after
 # the run (#374). The run keeps them in a TMPDIR of its own, the summary copies
 # the traces out, and this removes the rest, a copy of the Claude config
 # included. Its dirs are read-only, so they are made writable first. With
 # --keep-temp passed after --, the kept dirs stay in TMP_BASE.
-RUN_TMP="$SANDBOX_HOME/tmp"
+RUN_TMP="$SANDBOX_HOME/t"
 mkdir -p "$RUN_TMP"
+socket="$RUN_TMP/claude-eval-XXXXXX/tmp/claude-socks-0123456789abcdef.sock"
+if [ "$(uname -s)" = "Linux" ] && [ "$(printf %s "$socket" | wc -c)" -gt 108 ]; then
+  echo "warn  $TMP_BASE is too long a path: the sandbox's sockets there pass 108 characters, so it may not start. Set TMPDIR to a shorter folder outside /tmp" >&2
+fi
 # Resuming a case's history.jsonl writes the continued session beside it, in
 # the case folder, named for its session id (#418); that goes too.
 cleanup() {
@@ -231,8 +238,19 @@ If that folder is under /tmp, /var/tmp, /dev/shm or /run/shm, set TMPDIR to one 
   npm install --prefix ~/claude-2.1.302 @anthropic-ai/claude-code@2.1.302
   PATH=~/claude-2.1.302/node_modules/.bin:\$PATH scripts/eval.sh ..."
   else
+    # A grader only says the file is missing; the tool's own error says why.
+    said="$(node -e '
+      for (const file of process.argv.slice(1)) for (const line of require("fs").readFileSync(file, "utf8").split("\n")) {
+        let content; try { content = JSON.parse(line).message.content; } catch { continue; }
+        for (const part of Array.isArray(content) ? content : []) if (part.type === "tool_result" && part.is_error) {
+          const text = typeof part.content === "string" ? part.content : (part.content ?? []).map((c) => c.text ?? "").join("\n");
+          console.log(text.slice(0, 800)); process.exit();
+        }
+      }' "$PRE"/traces/*.jsonl 2>/dev/null)"
     why="$(grep -m1 -E '^ +(ERROR|CRIT|FAIL)' "$PRE/summary.txt" 2>/dev/null | sed 's/^ *//')"
-    die "the preflight case did not pass, so the suite was not run${why:+: $why}. See $PRE/summary.txt and run.log, or skip it with --no-preflight"
+    die "the preflight case did not pass, so the suite was not run${why:+: $why}. See $PRE/summary.txt and run.log, or skip it with --no-preflight${said:+
+The command it ran failed with:
+$said}"
   fi
 fi
 
