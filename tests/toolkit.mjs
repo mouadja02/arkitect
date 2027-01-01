@@ -192,6 +192,19 @@ test('every alias resolves to a real adapter', () => {
   eq(adapters.ALIASES.qwen, 'agents', 'Qwen Code reads AGENTS.md from the project root');
 });
 
+// Kiro's IDE and CLI always load a root AGENTS.md, so a steering file of ours beside
+// it would put the same block in context twice (kiro.dev/docs/steering).
+test('install kiro writes the AGENTS.md Kiro reads, no steering copy, and its MCP entry names the hosted-editor tools', () => {
+  const dir = join(TMP, 'kiro');
+  const out = cli(['install', 'kiro', '--dir', dir]);
+  eq(adapters.ALIASES.kiro, 'agents', 'an alias of the shared adapter');
+  assert(existsSync(join(dir, 'AGENTS.md')), 'install kiro did not write AGENTS.md');
+  assert(!existsSync(join(dir, '.kiro')), 'install kiro wrote a second copy under .kiro');
+  assert(out.includes('Kiro') && out.includes('AGENTS.md'), 'install kiro does not name its route');
+  const row = readFileSync(join(ROOT, 'docs', 'apps.md'), 'utf8').split('\n').find((line) => line.startsWith('| Kiro |'));
+  for (const tool of ['open_drawio_xml', 'open_drawio_csv', 'open_drawio_mermaid']) assert(row.includes(`"${tool}"`), `the Kiro MCP entry leaves ${tool} on`);
+});
+
 test('install qwen writes only the AGENTS.md route Qwen Code reads', () => {
   const dir = join(TMP, 'qwen');
   const out = cli(['install', 'qwen', '--dir', dir]);

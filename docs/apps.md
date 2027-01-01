@@ -105,6 +105,7 @@ other hosts:
 | Cursor | `.cursor/mcp.json` or `~/.cursor/mcp.json` | `"mcpServers": { "drawio": { "command": "npx", "args": [...] } }` |
 | VS Code, Copilot | `.vscode/mcp.json` | `"servers": { "drawio": { "command": "npx", "args": [...] } }` |
 | OpenCode | `opencode.json` | `"mcp": { "drawio": { "type": "local", "command": ["npx", "--yes", "--ignore-scripts", "@drawio/mcp"], "enabled": true } }` |
+| Kiro | `.kiro/settings/mcp.json` or `~/.kiro/settings/mcp.json` | `"mcpServers": { "drawio": { "command": "npx", "args": [...], "disabledTools": ["open_drawio_xml", "open_drawio_csv", "open_drawio_mermaid"] } }`, which keeps the three hosted-editor tools below from the agent |
 | Qwen Code | `.qwen/settings.json` | `"mcpServers": { "drawio": { "command": "npx", "args": ["--yes", "--ignore-scripts", "@drawio/mcp"] } }` |
 | Antigravity | its MCP settings | the same command and arguments |
 

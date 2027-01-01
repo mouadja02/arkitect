@@ -141,6 +141,7 @@ has the full statement.
 | **Cursor** | `.cursor/rules/arkitect.mdc` + `/arkitect` | `arkitect install cursor cursor-command` |
 | **OpenCode** | `AGENTS.md` + `.opencode/command/arkitect.md` | `arkitect install opencode agents` |
 | **GitHub Copilot** | `.github/copilot-instructions.md` | `arkitect install copilot` |
+| **Kiro** | `AGENTS.md` | `arkitect install kiro` |
 | **Qwen Code** | `AGENTS.md` | `arkitect install qwen` |
 | **Antigravity**, **Pi** | `AGENTS.md` | `arkitect install antigravity` / `pi` |
 | **Gemini CLI** | `GEMINI.md` | `arkitect install gemini` |

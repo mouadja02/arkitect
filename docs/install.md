@@ -160,6 +160,7 @@ from a clone.
 | Cursor | `.cursor/rules/arkitect.mdc`, `.cursor/commands/arkitect.md` | `arkitect install cursor cursor-command` |
 | OpenCode | `AGENTS.md`, `.opencode/command/arkitect.md` | `arkitect install opencode agents` |
 | GitHub Copilot | `.github/copilot-instructions.md` | `arkitect install copilot` |
+| Kiro | `AGENTS.md` | `arkitect install kiro` |
 | Qwen Code | `AGENTS.md` | `arkitect install qwen` |
 | Antigravity | `AGENTS.md` | `arkitect install antigravity` |
 | Pi | `AGENTS.md` | `arkitect install pi` |
