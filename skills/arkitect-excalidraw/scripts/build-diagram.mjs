@@ -774,6 +774,7 @@ export function changedElements(oldText) {
 const styleOf = (el) => JSON.stringify(el.type === 'text' ? [el.type, el.fontSize, el.fontFamily, el.textAlign, el.strokeColor, el.opacity]
   : [el.type, ...LOOK.map((k) => el[k]), ...(LINEAR.has(el.type) ? [el.startArrowhead, el.endArrowhead] : [Math.round((Number(el.angle) || 0) * 100), el.roundness?.type, el.fileId])]);
 
+const RESIZABLE = new Set(['rectangle', 'ellipse', 'diamond']);
 // A scene, the file or a build, as lib/fold-edits.mjs compares them: what each
 // entry of `spec` looks like. `like` is the same description of a fresh build,
 // which says which of an icon's texts is its label and how many elements an
@@ -810,6 +811,9 @@ function describeScene(scene, spec, like = null) {
       // The stamp leaves a text's place out, so a node that is only text always says where it is.
       textOnly: !shapes.length, swept: !shapes.length,
       box: bbox(shapes.length ? shapes : els),
+      // One shape is as wide and high as its node says. A mark, a cylinder or an
+      // actor is several, or takes `size`, and the app scales its caption with it.
+      sized: kind === 'node' && rest.length === 1 && RESIZABLE.has(rest[0].type) ? 'box' : null,
       text: framed ? framed.name : label && wordsOf(label),
       labelled: label && { built: tagOf(label)?.built, at: texts.indexOf(label), of: texts.length },
       look: rest.map(styleOf).join(), textLook: label ? styleOf(label) : null,
@@ -876,8 +880,8 @@ const readerOf = (text, spec, style) => ({
   added: ({ scene }) => droppedElements(text, scene),
 });
 
-// The carried spec with what was moved or relabelled in the app folded in
-// (#494), or null when no element records what the build drew.
+// The carried spec with what was moved, resized or relabelled in the app
+// folded in (#494), or null when no element records what the build drew.
 export const withEdits = (text, { style } = {}) => ((JSON.parse(text).elements ?? []).some((el) => typeof el?.customData?.arkitect?.built === 'string')
   ? foldEdits(specOf(text), readerOf(text, specOf(text), style)) : null);
 

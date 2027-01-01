@@ -19,11 +19,11 @@ import { foldReport } from './fold-edits.mjs';
 // `isOurs(text)` is true for a file Arkitect built, which may still carry no
 // spec: built before builds carried one, or its carriers deleted (#408).
 // `fold(text, defaults)` is the engine's withEdits(): the spec with what was
-// moved or relabelled in an editor in it, and what it could not carry (#494).
+// moved, resized or relabelled in an editor in it, and what it could not carry (#494).
 export function specCli(argv, { specOf, fold, savedSince = () => false, isOurs = () => false, kind, noneIn, read = (file) => ({ text: readFileSync(file, 'utf8'), image: null }) }) {
   const usage = `usage: spec.mjs <file.${kind}> [--with-edits [--defaults]]\n`
     + '  prints the spec the file was built from, to change and rebuild with build --out <the same file>;\n'
-    + '  --with-edits folds in what was moved or relabelled in an editor since, and names on stderr what it could not;\n'
+    + '  --with-edits folds in what was moved, resized or relabelled in an editor since, and names on stderr what it could not;\n'
     + '  add --defaults when the build gets --defaults\n'
     + '  exit 1 when the file carries none: Arkitect did not build it, or built it before builds carried one';
   const { options, positionals } = parseCliOrExit(argv, { switches: ['--with-edits', '--defaults'] }, usage);
@@ -71,7 +71,7 @@ export function specCli(argv, { specOf, fold, savedSince = () => false, isOurs =
   console.log(JSON.stringify(spec, null, 2));
   if (savedSince(text)) {
     console.error(`${file} was saved by an editor since it was built: a colour, position or shape changed there is not `
-      + 'in this spec, and a rebuild replaces it. Print it again with --with-edits to fold in what was moved or relabelled; '
+      + 'in this spec, and a rebuild replaces it. Print it again with --with-edits to fold in what was moved, resized or relabelled; '
       + 'for anything else edit in place, as references/editing.md says, unless the user wants the rebuild');
   }
   return 0;

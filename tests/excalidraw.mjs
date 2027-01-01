@@ -1598,7 +1598,8 @@ test('`excalidraw spec --with-edits` keeps a moved node and a new label through 
   const after = (fn) => { const scene = structuredClone(fresh); fn(scene); return builder.withEdits(JSON.stringify(scene)); };
   const why = (fn) => after(fn).left.map((l) => `${l.name}: ${l.why}`).join('; ');
   eq(why(() => {}), '', 'an untouched scene');
-  eq(why((s) => { shape(s, 'node', 'db').height += 60; }), 'db: resized', 'a resize from one edge is not a move');
+  const taller = after((s) => { shape(s, 'node', 'db').height += 60; });
+  eq(JSON.stringify([taller.moved, taller.resized, taller.left]), '[[],["db"],[]]', 'a resize from one edge is not a move');
   eq(why((s) => { of(s, 'edge', 'api->cache')[0].endBinding.elementId = shape(s, 'node', 'n').id; }), 'api -> cache: reconnected', 'an arrow dropped on another node');
   eq(why((s) => drag(of(s, 'node', 'db'), 900, 600)), 'db: taken out of "vpc"', 'a node dragged out of its scope');
   const apart = after((s) => drag(of(s, 'boundary', 'vpc'), 100, 70));
@@ -1625,6 +1626,69 @@ test('`excalidraw spec --with-edits` keeps a moved node and a new label through 
   assert(unrecorded.status === 0 && /before builds recorded/.test(unrecorded.stderr)
     && JSON.stringify(JSON.parse(unrecorded.stdout)) === JSON.stringify(builder.specOf(readFileSync(out, 'utf8'))), unrecorded.stderr);
   eq(cli('spec', out, '--defaults').status, 2, '--defaults alone');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// A box widened by hand went back to the builder's size, though a node has a
+// `width` and a `height` to hold it. Size is folded in with the centre it moved:
+// a node is drawn centred on its cell, so an edge dragged out moves that too.
+test('`excalidraw spec --with-edits` keeps the size someone gave a node, and names one the app scaled whole (#494)', () => {
+  const dir = join(TMP, 'p494-size');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const cli = (...args) => spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), 'excalidraw', ...args], { encoding: 'utf8' });
+  const out = join(dir, 'a.excalidraw');
+  const json = join(dir, 's.json');
+  const of = (scene, id) => scene.elements.filter((el) => el.customData?.arkitect?.node === id);
+  const shape = (scene, id) => of(scene, id).find((el) => el.type !== 'text');
+  // As the app does it: the shape changes, and its bound label is centred again.
+  const resize = (scene, id, dx, dy, dw, dh) => {
+    const el = shape(scene, id);
+    Object.assign(el, { x: el.x + dx, y: el.y + dy, width: el.width + dw, height: el.height + dh, version: el.version + 1 });
+    for (const t of of(scene, id)) if (t.type === 'text') Object.assign(t, { x: t.x + dx + dw / 2, y: t.y + dy + dh / 2 });
+  };
+  const placed = { title: 'Orders', boundaries: [{ id: 'vpc', label: 'Production VPC' }],
+    nodes: [{ id: 'api', label: 'Orders API', parent: 'vpc', col: 0 }, { id: 'ok', kind: 'diamond', label: 'Valid?', parent: 'vpc', col: 1 },
+      { id: 'db', kind: 'cylinder', label: 'Orders DB', col: 2 }, { id: 'cache', kind: 'icon', label: 'Redis', col: 3 },
+      { id: 'n', kind: 'note', label: 'Assumption: orders are retained for thirty days and then archived', row: 2 }],
+    edges: [{ from: 'api', to: 'ok', label: 'writes' }, { from: 'ok', to: 'db' }, { from: 'ok', to: 'cache' }] };
+  const unplaced = { ...placed, nodes: placed.nodes.map(({ col, row, ...n }) => n) };
+  for (const [name, spec] of [['placed', placed], ['placed by the builder', unplaced]]) {
+    writeFileSync(json, JSON.stringify(spec));
+    cli('build', json, '--out', out, '--defaults');
+    const edited = JSON.parse(readFileSync(out, 'utf8'));
+    resize(edited, 'api', -50.25, 0, 50.25, 0);
+    resize(edited, 'ok', 0, 0, 31.5, 44.2);
+    resize(edited, 'n', 200, 90, 120, 10);
+    writeFileSync(out, JSON.stringify(edited));
+    const folded = cli('spec', out, '--with-edits', '--defaults');
+    assert(/moved "n"; resized "api", "ok", "n"\./.test(folded.stderr) && !/not carried/.test(folded.stderr), `${name}: ${folded.stderr}`);
+    writeFileSync(json, folded.stdout);
+    const built = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+    eq(built.notes.filter((n) => /restyled, moved|does not draw/.test(n)).join(), '', `${name}: a rebuild that keeps every size names none`);
+    assert(!/-kept/.test(built.backup), `${name}: ${built.backup}`);
+    const now = JSON.parse(readFileSync(out, 'utf8'));
+    for (const id of ['api', 'ok', 'n']) {
+      const [is, was] = [shape(now, id), shape(edited, id)];
+      assert(['x', 'y', 'width', 'height'].every((k) => Math.abs(is[k] - was[k]) <= 1.5), `${name}, ${id}: ${[is.x, is.y, is.width, is.height]}, left at ${[was.x, was.y, was.width, was.height]}`);
+    }
+  }
+
+  // The app scales a mark, a cylinder and their caption together: no field holds that.
+  const fresh = builder.buildDiagram(placed, { seed: 1 }).scene;
+  for (const id of ['db', 'cache']) {
+    const scene = structuredClone(fresh);
+    const [{ x, y }] = of(scene, id);
+    for (const el of of(scene, id)) {
+      Object.assign(el, { x: x + (el.x - x) * 1.5, y: y + (el.y - y) * 1.5, width: el.width * 1.5, height: el.height * 1.5 });
+      if (el.points) el.points = el.points.map((p) => p.map((v) => v * 1.5));
+      if (el.fontSize) el.fontSize *= 1.5;
+    }
+    const { left, resized, spec } = builder.withEdits(JSON.stringify(scene));
+    eq(JSON.stringify([left.map((l) => l.name), resized]), JSON.stringify([[id], []]), `${id} is named, not folded in`);
+    assert(/resized/.test(left[0].why), left[0].why);
+    eq(JSON.stringify(spec), JSON.stringify(placed), `${id}: the spec as it was`);
+  }
   rmSync(dir, { recursive: true, force: true });
 });
 
