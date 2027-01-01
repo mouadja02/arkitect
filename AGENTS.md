@@ -203,8 +203,8 @@ node bin/arkitect.mjs excalidraw analyze <file> --cells
 node bin/arkitect.mjs drawio backup <file>                       # before the first write
 ```
 
-A file Arkitect built carries its spec: `arkitect <engine> spec <file>` prints
-it; change it and rebuild over the file. Otherwise make a targeted,
+A file Arkitect built carries its spec: `arkitect <engine> spec <file> --with-edits`
+prints it; change it and rebuild over the file. Otherwise make a targeted,
 backup-protected edit and re-validate. **Match the file you are editing, not
 the style guide** — if the existing diagram uses sharp corners and no
 roughness, so does your addition. A file of plain boxes stays plain, even for a

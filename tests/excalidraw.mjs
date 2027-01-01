@@ -1519,6 +1519,115 @@ test('a built scene carries its spec through an app save, `excalidraw spec` prin
   rmSync(dir, { recursive: true, force: true });
 });
 
+// One box nudged in the app closed the spec route: a rebuild put it back, so the
+// next change was hand-written scene JSON. `spec --with-edits` folds a move and a
+// new label into the spec, and names what a spec cannot hold (#494).
+test('`excalidraw spec --with-edits` keeps a moved node and a new label through a rebuild, and names a restyle (#494)', () => {
+  const dir = join(TMP, 'p494');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const cli = (...args) => spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), 'excalidraw', ...args], { encoding: 'utf8' });
+  const out = join(dir, 'a.excalidraw');
+  const json = join(dir, 's.json');
+  const read = () => JSON.parse(readFileSync(out, 'utf8'));
+  const of = (scene, key, id) => scene.elements.filter((el) => !el.isDeleted && el.customData?.arkitect?.[key] === id);
+  const shape = (scene, key, id) => of(scene, key, id).find((el) => ['rectangle', 'image'].includes(el.type));
+  const drag = (els, dx, dy) => els.forEach((el) => { el.x += dx; el.y += dy; el.version += 1; });
+  const retype = (els, words) => { const t = els.find((el) => el.type === 'text'); Object.assign(t, { text: words, originalText: words, version: t.version + 1 }); };
+  const within1px = (now, was, what) => assert(Math.abs(now.x - was.x) <= 1 && Math.abs(now.y - was.y) <= 1, `${what}: ${now.x},${now.y}, put at ${was.x},${was.y}`);
+  const placed = { title: 'Orders', boundaries: [{ id: 'vpc', label: 'Production VPC' }],
+    nodes: [{ id: 'api', label: 'Orders API', parent: 'vpc', col: 0 }, { id: 'db', label: 'Orders DB', parent: 'vpc', col: 1 }, { id: 'cache', kind: 'icon', label: 'Redis', col: 2 },
+      { id: 'n', kind: 'note', label: 'Assumption: orders are retained for thirty days and then archived', row: 2 }],
+    edges: [{ from: 'api', to: 'db', label: 'writes' }, { from: 'api', to: 'cache' }] };
+  const unplaced = { ...placed, nodes: placed.nodes.map(({ col, row, ...n }) => n) };
+
+  for (const [name, spec] of [['placed', placed], ['placed by the builder', unplaced]]) {
+    writeFileSync(json, JSON.stringify(spec));
+    cli('build', json, '--out', out, '--defaults');
+    const clean = cli('spec', out, '--with-edits', '--defaults');
+    eq(JSON.stringify(JSON.parse(clean.stdout)), JSON.stringify(spec), `${name}: nothing edited, the spec as it was`);
+
+    // A scope dragged with what it holds and a node by itself, by a fraction of
+    // a pixel as the app drags; labels retyped, a note's in its wrapped lines;
+    // and every text measured again in the browser's font, as an open does.
+    const edited = read();
+    drag([...of(edited, 'boundary', 'vpc'), ...of(edited, 'node', 'api'), ...of(edited, 'node', 'db')], 37.25, 210.5);
+    drag(of(edited, 'node', 'cache'), 156.4, -33.3);
+    retype(of(edited, 'node', 'cache'), 'Cart cache');
+    retype(of(edited, 'edge', 'api->db'), 'stores');
+    retype(edited.elements.filter((el) => el.customData?.arkitect?.chrome), 'Order system');
+    const note = of(edited, 'node', 'n').find((el) => el.type === 'text');
+    assert(note.text.includes('\n'), 'the note is wrapped');
+    retype([note], note.text.replace('thirty', 'sixty'));
+    for (const el of edited.elements) if (el.type === 'text') Object.assign(el, { width: el.width + 3, x: el.textAlign === 'center' ? el.x - 1.5 : el.x });
+    writeFileSync(out, JSON.stringify(edited));
+    const folded = cli('spec', out, '--with-edits', '--defaults');
+    eq(folded.status, 0, folded.stderr);
+    assert(/moved "vpc", "api", "db", "cache"; relabelled "cache", "n", "api -> db", "title"/.test(folded.stderr) && !/not carried/.test(folded.stderr), `${name}: ${folded.stderr}`);
+    eq(/give each node you add its own/.test(folded.stderr), spec === unplaced, `${name}: says when it placed the page`);
+    const printed = JSON.parse(folded.stdout);
+    eq(printed.nodes[3].label, placed.nodes[3].label.replace('thirty', 'sixty'), `${name}: no line break the builder put there`);
+    eq(printed.nodes[2].icon, 'Redis', `${name}: the mark is pinned`);
+    writeFileSync(json, folded.stdout);
+    const built = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+    eq(built.notes.filter((n) => /restyled, moved|does not draw/.test(n)).join(), '', `${name}: a rebuild that keeps every edit names none`);
+    assert(!/-kept/.test(built.backup), `${name}: ${built.backup}`);
+    const now = read();
+    for (const [key, id] of [['boundary', 'vpc'], ['node', 'api'], ['node', 'db'], ['node', 'cache']]) within1px(shape(now, key, id), shape(edited, key, id), `${name}, ${id}`);
+    for (const words of ['Cart cache', 'stores', 'Order system']) assert(now.elements.some((el) => el.text === words), `${name}: ${words}`);
+  }
+
+  // What a spec cannot hold is named, and the rebuild still names and keeps it,
+  // while the move beside it is carried and not named.
+  writeFileSync(json, JSON.stringify(placed));
+  cli('build', json, '--out', out, '--defaults');
+  const mixed = read();
+  drag(of(mixed, 'node', 'cache'), 90, 40);
+  shape(mixed, 'node', 'db').backgroundColor = '#ffc9c9';
+  writeFileSync(out, JSON.stringify(mixed));
+  const partly = cli('spec', out, '--with-edits', '--defaults');
+  assert(/moved "cache"\./.test(partly.stderr) && /not carried[^\n]*"db" \(restyled\)/.test(partly.stderr), partly.stderr);
+  writeFileSync(json, partly.stdout);
+  const kept = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+  assert(/-kept\.excalidraw$/.test(kept.backup) && readFileSync(kept.backup, 'utf8').includes('#ffc9c9'), kept.backup);
+  const note = kept.notes.find((n) => n.includes('restyled, moved or relabelled'));
+  assert(note.includes('"db"') && !note.includes('"cache"') && note.includes('--with-edits'), note);
+
+  // Each other edit, by what it is called.
+  const fresh = builder.buildDiagram(placed, { seed: 1 }).scene;
+  const after = (fn) => { const scene = structuredClone(fresh); fn(scene); return builder.withEdits(JSON.stringify(scene)); };
+  const why = (fn) => after(fn).left.map((l) => `${l.name}: ${l.why}`).join('; ');
+  eq(why(() => {}), '', 'an untouched scene');
+  eq(why((s) => { shape(s, 'node', 'db').height += 60; }), 'db: resized', 'a resize from one edge is not a move');
+  eq(why((s) => { of(s, 'edge', 'api->cache')[0].endBinding.elementId = shape(s, 'node', 'n').id; }), 'api -> cache: reconnected', 'an arrow dropped on another node');
+  eq(why((s) => drag(of(s, 'node', 'db'), 900, 600)), 'db: taken out of "vpc"', 'a node dragged out of its scope');
+  const apart = after((s) => drag(of(s, 'boundary', 'vpc'), 100, 70));
+  eq(apart.left.map((l) => `${l.name}: ${l.why}`).join(), 'vpc: moved apart from what it holds', 'a scope dragged without its contents');
+  eq(JSON.stringify(apart.spec), JSON.stringify(placed), 'and the spec is left alone');
+  // A copy made in the app keeps the stamp of what it was copied from.
+  eq(why((s) => {
+    const copy = structuredClone(of(s, 'node', 'api'));
+    for (const el of copy) { el.id += '-copy'; if (el.containerId) el.containerId += '-copy'; }
+    drag(copy, 0, 400);
+    s.elements.push(...copy);
+  }), 'api: copied or partly deleted', 'a copied node');
+  eq(after((s) => {
+    const line = of(s, 'edge', 'api->cache')[0];
+    s.elements.push({ ...structuredClone(s.elements.find((el) => el.type === 'text')), id: 'typed', customData: undefined, containerId: line.id, text: 'caches', originalText: 'caches' });
+  }).spec.edges[1].label, 'caches', 'a label typed onto a line that had none');
+
+  // No record of the build: nothing to compare with, so the spec as built.
+  const old = read();
+  for (const el of old.elements) if (el.customData?.arkitect) delete el.customData.arkitect.built;
+  drag(of(old, 'node', 'cache'), 50, 0);
+  writeFileSync(out, JSON.stringify(old));
+  const unrecorded = cli('spec', out, '--with-edits', '--defaults');
+  assert(unrecorded.status === 0 && /before builds recorded/.test(unrecorded.stderr)
+    && JSON.stringify(JSON.parse(unrecorded.stdout)) === JSON.stringify(builder.specOf(readFileSync(out, 'utf8'))), unrecorded.stderr);
+  eq(cli('spec', out, '--defaults').status, 2, '--defaults alone');
+  rmSync(dir, { recursive: true, force: true });
+});
+
 // The Draw.io run that shipped five accounts as boxes passed validate silent
 // (#341); the same spec in this engine got no warning either.
 test('validate warns on a plain shape named like a boundary, once each, and not on a real boundary (#341)', () => {
@@ -5466,6 +5575,65 @@ test('an unknown style or route value is listed under unknownKinds and drawn as 
   }
 });
 
+// The ends the app writes, read back from a scene it saved, and what it saves
+// each older name as: excalidraw/excalidraw:latest of 2026-05-06 (#490).
+const HEADS = ['arrow', 'triangle', 'triangle_outline', 'circle', 'circle_outline', 'bar', 'diamond', 'diamond_outline',
+  'cardinality_one', 'cardinality_many', 'cardinality_one_or_many', 'cardinality_exactly_one', 'cardinality_zero_or_one', 'cardinality_zero_or_many'];
+const OLD_HEADS = { dot: 'circle', crowfoot_one: 'cardinality_one', crowfoot_many: 'cardinality_many', crowfoot_one_or_many: 'cardinality_one_or_many' };
+const pairWith = (edge) => ({ nodes: [{ id: 'a', label: 'Orders' }, { id: 'b', label: 'Lines', col: 1 }], edges: [{ from: 'a', to: 'b', ...edge }] });
+
+test('every arrowhead the app writes is drawn as itself in the preview, and validate names one it does not know (#490)', () => {
+  const svgOf = (head) => {
+    const { scene } = builder.buildDiagram(pairWith({ endArrowhead: 'arrow' }), { seed: 1 });
+    scene.appState.viewBackgroundColor = '#fdf8f6';
+    scene.elements.find((el) => el.type === 'arrow').endArrowhead = head;
+    const warned = validator.validateScene(scene).warnings.filter((w) => /Arrowhead/.test(w));
+    return { svg: renderer.sceneToSvg(scene, { style: 'clean' }), warned };
+  };
+  const drawn = new Map();
+  for (const head of HEADS) {
+    const { svg, warned } = svgOf(head);
+    eq(warned.length, 0, `${head} is known: ${warned}`);
+    assert(!drawn.has(svg), `${head} is drawn the same as ${drawn.get(svg)}`);
+    drawn.set(svg, head);
+  }
+  for (const [old, now] of Object.entries(OLD_HEADS)) {
+    eq(svgOf(old).warned.length, 0, `${old} still opens in the app`);
+    eq(drawn.get(svgOf(old).svg), now, `${old} is drawn as ${now}`);
+  }
+  // The app fills an outline with the canvas colour, so the line stops at it.
+  for (const head of ['triangle_outline', 'circle_outline', 'diamond_outline', 'cardinality_zero_or_one', 'cardinality_zero_or_many']) {
+    assert(/stroke-linejoin="round" fill="#fdf8f6"/.test(svgOf(head).svg), `${head} is filled with the canvas colour`);
+  }
+  const { warned } = svgOf('banana');
+  eq(warned.length, 1, 'one warning for an unknown arrowhead');
+  assert(/endArrowhead "banana"/.test(warned[0]) && warned[0].includes('cardinality_many'), warned[0]);
+});
+
+// The app saves `dot` as `circle`, so a scene built with it and only opened and
+// saved was reported as restyled and kept its backup for good (#403). What else
+// it fills in on a save, read from one, is acted out too (#412).
+test('a scene the app only opened and saved rebuilds in silence, whatever its arrowheads (#403, #412)', () => {
+  for (const head of [...HEADS, ...Object.keys(OLD_HEADS)]) {
+    for (const routing of ['elbow', 'points']) {
+      const { scene, report } = builder.buildDiagram(pairWith({ startArrowhead: head, endArrowhead: head, routing }), { seed: 1 });
+      eq(JSON.stringify(report.unknownKinds), '[]', `${head} is accepted`);
+      for (const el of scene.elements) {
+        el.boundElements ??= [];
+        if (el.type !== 'arrow') continue;
+        for (const end of ['startArrowhead', 'endArrowhead']) el[end] = OLD_HEADS[el[end]] ?? el[end];
+        for (const end of ['startBinding', 'endBinding']) {
+          const { elementId, fixedPoint = [0.9, 0.5001] } = el[end];
+          el[end] = { mode: 'orbit', elementId, fixedPoint };
+        }
+      }
+      eq(JSON.stringify(builder.changedElements(JSON.stringify(scene))), '[]', `${head}, ${routing}: nobody changed anything`);
+      const v = validator.validateScene(scene);
+      eq(v.errors.join(), '', `${head}, ${routing}: the saved scene validates`);
+    }
+  }
+});
+
 test('an unknown colour or arrowhead is listed under unknownKinds and never reaches the scene (#490)', () => {
   const bad = {
     canvasBackground: 'sky-blue',
@@ -5508,7 +5676,7 @@ test('an unknown colour or arrowhead is listed under unknownKinds and never reac
   eq(built.scene.appState.viewBackgroundColor, '#fdf8f6', 'a hex canvas is kept');
   assert(built.scene.elements.some((el) => el.backgroundColor === '#eee') && built.scene.elements.some((el) => el.strokeColor === '#333'), 'node colours are kept');
   eq(JSON.stringify(built.scene.elements.filter((el) => el.type === 'arrow').map((el) => [el.startArrowhead, el.endArrowhead])), '[["bar",null]]', 'null still means none');
-  for (const head of ['arrow', 'triangle', 'triangle_outline', 'dot', 'circle', 'circle_outline', 'bar', 'diamond', 'diamond_outline']) {
+  for (const head of HEADS) {
     const r = builder.buildDiagram({ nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', col: 1 }], edges: [{ from: 'a', to: 'b', endArrowhead: head }] }, { seed: 1 });
     eq(JSON.stringify(r.report.unknownKinds), '[]', `${head} is accepted`);
   }

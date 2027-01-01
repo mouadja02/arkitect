@@ -5324,6 +5324,101 @@ test('a built .drawio carries its spec, `drawio spec` prints it, and rebuilding 
   rmSync(dir, { recursive: true, force: true });
 });
 
+// One box nudged in Desktop closed the spec route: a rebuild put it back, so the
+// next change was hand-written XML. `spec --with-edits` folds a move and a new
+// label into the spec, and names what a spec cannot hold (#494).
+test('`drawio spec --with-edits` keeps a moved node and a new label through a rebuild, and names a restyle (#494)', () => {
+  const dir = join(TMP, 'p494');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const cli = (...args) => spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), 'drawio', ...args], { encoding: 'utf8' });
+  const out = join(dir, 'a.drawio');
+  const json = join(dir, 's.json');
+  const write = (file, value) => writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
+  const desktop = (xml) => xml.replace('agent="arkitect-drawio"', 'agent="Mozilla/5.0 draw.io/29.0.3"');
+  const move = (xml, id, dx, dy) => xml.replace(new RegExp(`(<mxCell id="${id}"[\\s\\S]*?<mxGeometry x=")(-?\\d+)(" y=")(-?\\d+)`), (_, a, x, b, y) => `${a}${Number(x) + dx}${b}${Number(y) + dy}`);
+  // Where a cell is on the page, through the container it is in.
+  const at = (xml, id) => {
+    const cells = new Map(core.extractCells(core.parseMxfile(xml).pages[0].xml).map((c) => [c.id, c]));
+    const sum = { x: 0, y: 0 };
+    for (let c = cells.get(id); c?.geometry; c = cells.get(c.parent)) { sum.x += c.geometry.x ?? 0; sum.y += c.geometry.y ?? 0; }
+    return sum;
+  };
+  const within1px = (now, was, what) => assert(Math.abs(now.x - was.x) <= 1 && Math.abs(now.y - was.y) <= 1, `${what}: ${JSON.stringify(now)}, put at ${JSON.stringify(was)}`);
+  const placed = { title: 'Orders', boundaries: [{ id: 'vpc', label: 'Production VPC', col: 0, cols: 2 }],
+    nodes: [{ id: 'api', label: 'Orders API', parent: 'vpc', col: 0 }, { id: 'db', label: 'Orders DB', parent: 'vpc', col: 1 }, { id: 'cache', kind: 'icon', label: 'Redis', col: 2 }],
+    edges: [{ from: 'api', to: 'db', label: 'writes' }, { from: 'api', to: 'cache' }] };
+  const unplaced = { ...placed, boundaries: [{ id: 'vpc', label: 'Production VPC' }], nodes: placed.nodes.map(({ col, ...n }) => n) };
+
+  for (const [name, spec] of [['placed', placed], ['placed by the builder', unplaced]]) {
+    write(json, spec);
+    cli('build', json, '--out', out, '--defaults');
+    const clean = cli('spec', out, '--with-edits', '--defaults');
+    eq(JSON.stringify(JSON.parse(clean.stdout)), JSON.stringify(spec), `${name}: nothing edited, the spec as it was`);
+
+    // A container dragged with what it holds, a node dragged by itself, three
+    // labels retyped, one the way Desktop's editor breaks a line.
+    const edited = move(move(desktop(readFileSync(out, 'utf8')), 'vpc', 37, 210), 'cache', 156, -33)
+      .replace('value="Redis"', 'value="Cart&lt;div&gt;cache&lt;/div&gt;"').replace('value="writes"', 'value="stores &amp;amp; indexes"').replace('value="Orders"', 'value="Order system"');
+    write(out, edited);
+    const folded = cli('spec', out, '--with-edits', '--defaults');
+    eq(folded.status, 0, folded.stderr);
+    assert(/moved "vpc", "api", "db", "cache"; relabelled "cache", "api -> db", "title"/.test(folded.stderr) && !/not carried/.test(folded.stderr), `${name}: ${folded.stderr}`);
+    eq(/give each node you add its own/.test(folded.stderr), spec === unplaced, `${name}: says when it placed the page`);
+    write(json, folded.stdout);
+    const built = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+    eq(built.notes.join(), '', `${name}: a rebuild that keeps every edit has nothing to say`);
+    assert(!/-kept/.test(built.backup), `${name}: ${built.backup}`);
+    const now = readFileSync(out, 'utf8');
+    for (const id of ['vpc', 'api', 'db', 'cache']) within1px(at(now, id), at(edited, id), `${name}, ${id}`);
+    assert(now.includes('value="Cart&lt;br&gt;cache"') && now.includes('value="stores &amp;amp; indexes"') && now.includes('value="Order system"'), `${name}: the new labels`);
+    // An icon found by its label keeps its mark under the new one.
+    eq(builder.specOf(now).nodes[2].icon, 'Redis', `${name}: the mark is pinned`);
+    eq(/<mxCell id="cache"[^>]*image=([^;"]*)/.exec(now)[1], /<mxCell id="cache"[^>]*image=([^;"]*)/.exec(edited)[1], `${name}: the same artwork`);
+  }
+
+  // What a spec cannot hold is named, and the rebuild still names and keeps it,
+  // while the move beside it is carried and not named.
+  write(json, placed);
+  cli('build', json, '--out', out, '--defaults');
+  const paint = (xml) => xml.replace(/(<mxCell id="db"[^>]*style="[^"]*)fillColor=none;/, '$1fillColor=#FF0000;');
+  write(out, paint(move(desktop(readFileSync(out, 'utf8')), 'cache', 90, 40)).replace('</root>',
+    '<mxCell id="added" value="Audit log" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="80" y="600" width="190" height="60" as="geometry" /></mxCell></root>'));
+  const partly = cli('spec', out, '--with-edits', '--defaults');
+  assert(/moved "cache"\./.test(partly.stderr) && /not carried[^\n]*"db" \(restyled\), "Audit log" \(added\)/.test(partly.stderr), partly.stderr);
+  write(json, partly.stdout);
+  const kept = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+  assert(/-kept\.drawio$/.test(kept.backup) && readFileSync(kept.backup, 'utf8').includes('#FF0000'), kept.backup);
+  const note = kept.notes.find((n) => n.includes('restyled, moved or relabelled'));
+  assert(note.includes('"db"') && !note.includes('"cache"') && note.includes('--with-edits'), note);
+
+  // Each other edit, by what it is called.
+  const why = (xml, spec = placed) => builder.withEdits(xml).left.map((l) => `${l.name}: ${l.why}`).join('; ');
+  const fresh = builder.buildDiagram(placed).xml;
+  eq(why(fresh), '', 'an untouched file');
+  eq(why(fresh.replace(/<mxCell id="cache"[\s\S]*?<\/mxCell>/, '')), 'cache: deleted', 'a deleted node');
+  eq(why(fresh.replace(/(<mxCell id="db"[\s\S]*?height=")60/, '$1120')), 'db: resized', 'a resize from one edge is not a move');
+  eq(why(fresh.replace('value="writes"', 'value="&lt;b&gt;writes&lt;/b&gt;"')), 'api -> db: text formatting', 'bold text');
+  eq(why(fresh.replace(/(<mxCell id="e1"[^>]*target=")db/, '$1cache')), 'api -> db: reconnected', 'an edge dropped on another node');
+  eq(why(move(fresh.replace(/(<mxCell id="db"[^>]*parent=")vpc/, '$11'), 'db', 400, 300)), 'db: taken out of "vpc"', 'a node dragged out of its container');
+  const renamed = builder.withEdits(fresh.replace('name="Architecture"', 'name="Target"'));
+  eq(renamed.left.map((l) => `${l.name}: ${l.why}`).join(), 'Target: page renamed', 'a renamed page');
+
+  // Two pages, each with its own cells under the same ids.
+  const pages = { pages: [{ name: 'As is', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', col: 1 }] }, { name: 'To be', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', col: 1 }] }] };
+  const two = builder.buildDiagram(pages).xml;
+  const second = builder.withEdits(two.slice(0, two.lastIndexOf('<diagram')) + move(two.slice(two.lastIndexOf('<diagram')), 'b', 0, 264)).spec;
+  eq(JSON.stringify(second.pages[0]), JSON.stringify(pages.pages[0]), 'the page nobody touched');
+  assert(second.pages[1].nodes[1].row > 0 && second.pages[1].nodes[1].col === 1, JSON.stringify(second.pages[1]));
+
+  // No record of the build: nothing to compare with, so the spec as built.
+  write(out, move(readFileSync(out, 'utf8'), 'cache', 50, 0).replace(/ arkitect-built="[^"]*"/, ''));
+  const old = cli('spec', out, '--with-edits', '--defaults');
+  assert(old.status === 0 && /before builds recorded/.test(old.stderr) && JSON.stringify(JSON.parse(old.stdout)) === JSON.stringify(builder.specOf(readFileSync(out, 'utf8'))), old.stderr);
+  eq(cli('spec', out, '--defaults').status, 2, '--defaults alone');
+  rmSync(dir, { recursive: true, force: true });
+});
+
 // Five AWS accounts shipped as plain boxes with every one listed under
 // looksLikeBoundary, and validate passed silent (#341); a PostgreSQL box
 // listed under namesAProduct did the same, where Excalidraw's validate warns

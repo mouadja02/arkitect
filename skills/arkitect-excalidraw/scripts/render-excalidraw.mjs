@@ -92,7 +92,20 @@ function strokeAttrs(el) {
     + (dash ? ` stroke-dasharray="${dash}"` : '');
 }
 
-function arrowhead(kind, x, y, angle, el) {
+// The app's crow's feet (#490): `foot` the spread lines, `bars` and `ring` how
+// far back from the tip each sits, in px, as the app places them.
+const CARDINALITY = {
+  one: { bars: [18] },
+  many: { foot: true },
+  one_or_many: { foot: true, bars: [13] },
+  exactly_one: { bars: [8, 18] },
+  zero_or_one: { bars: [8], ring: 22.5 },
+  zero_or_many: { foot: true, ring: 22.5 },
+};
+
+// `paper` is the canvas colour: the app fills an outline head with it, so the
+// line does not show through.
+function arrowhead(kind, x, y, angle, el, paper) {
   if (!kind) return '';
   const size = 12 + strokeWidth(el) * 2;
   const a1 = angle + Math.PI - 0.45;
@@ -102,11 +115,11 @@ function arrowhead(kind, x, y, angle, el) {
   const common = `stroke="${stroke(el)}" stroke-width="${f(strokeWidth(el))}" stroke-linecap="round" stroke-linejoin="round"`;
   if (kind === 'triangle' || kind === 'triangle_outline') {
     return `<path d="M ${f(x)} ${f(y)} L ${f(p1[0])} ${f(p1[1])} L ${f(p2[0])} ${f(p2[1])} Z" `
-      + `${common} fill="${kind === 'triangle' ? stroke(el) : 'none'}" />`;
+      + `${common} fill="${kind === 'triangle' ? stroke(el) : paper}" />`;
   }
   if (kind === 'dot' || kind === 'circle' || kind === 'circle_outline') {
     return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(size / 2.6)}" ${common} `
-      + `fill="${kind === 'circle_outline' ? 'none' : stroke(el)}" />`;
+      + `fill="${kind === 'circle_outline' ? paper : stroke(el)}" />`;
   }
   if (kind === 'bar') {
     const b1 = [x + size * 0.6 * Math.cos(angle + Math.PI / 2), y + size * 0.6 * Math.sin(angle + Math.PI / 2)];
@@ -119,7 +132,21 @@ function arrowhead(kind, x, y, angle, el) {
     const s1 = [mid[0] + (size / 2.2) * Math.cos(angle + Math.PI / 2), mid[1] + (size / 2.2) * Math.sin(angle + Math.PI / 2)];
     const s2 = [mid[0] + (size / 2.2) * Math.cos(angle - Math.PI / 2), mid[1] + (size / 2.2) * Math.sin(angle - Math.PI / 2)];
     return `<path d="M ${f(x)} ${f(y)} L ${f(s1[0])} ${f(s1[1])} L ${f(back[0])} ${f(back[1])} L ${f(s2[0])} ${f(s2[1])} Z" `
-      + `${common} fill="${kind === 'diamond' ? stroke(el) : 'none'}" />`;
+      + `${common} fill="${kind === 'diamond' ? stroke(el) : paper}" />`;
+  }
+  const marker = CARDINALITY[/^(?:cardinality|crowfoot)_(.+)$/.exec(kind)?.[1]];
+  if (marker) {
+    // From `back` px behind the tip, `side` px off the line.
+    const at = (back, side) => `${f(x - back * Math.cos(angle) - side * Math.sin(angle))} ${f(y - back * Math.sin(angle) + side * Math.cos(angle))}`;
+    const line = (d) => `<path d="${d}" ${common} fill="none" />`;
+    let out = '';
+    if (marker.foot) out += line(`M ${at(1.4, 6.3)} L ${at(15, 0)} L ${at(1.4, -6.3)}`);
+    for (const back of marker.bars ?? []) out += line(`M ${at(back, 8.5)} L ${at(back, -8.5)}`);
+    if (marker.ring) {
+      const [cx, cy] = at(marker.ring, 0).split(' ');
+      out += `<circle cx="${cx}" cy="${cy}" r="${f(5.2 + 0.4 * strokeWidth(el))}" ${common} fill="${paper}" />`;
+    }
+    return out;
   }
   // default "arrow": two barbs
   return `<path d="M ${f(p1[0])} ${f(p1[1])} L ${f(x)} ${f(y)} L ${f(p2[0])} ${f(p2[1])}" ${common} fill="none" />`;
@@ -202,12 +229,13 @@ function renderElement(el, scene, patterns) {
         : '')
         + `<path d="${d}" ${strokeAttrs(el)} />`;
       if (el.type === 'arrow') {
+        const paper = colour(scene.appState?.viewBackgroundColor, '#ffffff');
         const [ex, ey] = pts[pts.length - 1];
         const [bx, by] = pts[pts.length - 2];
-        body += arrowhead(el.endArrowhead, ex, ey, Math.atan2(ey - by, ex - bx), el);
+        body += arrowhead(el.endArrowhead, ex, ey, Math.atan2(ey - by, ex - bx), el, paper);
         const [sx, sy] = pts[0];
         const [nx, ny] = pts[1];
-        body += arrowhead(el.startArrowhead, sx, sy, Math.atan2(sy - ny, sx - nx), el);
+        body += arrowhead(el.startArrowhead, sx, sy, Math.atan2(sy - ny, sx - nx), el, paper);
       }
       break;
     }

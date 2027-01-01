@@ -1891,7 +1891,10 @@ test('the build step names todo in place of a key list, and AGENTS.md §5 names 
     }
   }
   const editing = agents.match(/\n## 5\. Editing an existing diagram[\s\S]*?\n## 6\./)[0];
-  assert(editing.includes('`arkitect <engine> spec <file>`') && /rebuild/.test(editing), 'AGENTS.md §5 does not name the spec route');
+  assert(editing.includes('`arkitect <engine> spec <file> --with-edits`') && /rebuild/.test(editing), 'AGENTS.md §5 does not name the spec route, with the edits made in an editor (#494)');
+  for (const engine of ['drawio', 'excalidraw']) {
+    assert(/spec\.mjs "<file>" --with-edits > /.test(readFileSync(join(ROOT, 'skills', `arkitect-${engine}`, 'references', 'editing.md'), 'utf8')), `${engine}: references/editing.md does not keep the edits made in an editor (#494)`);
+  }
   for (const engine of ['drawio', 'excalidraw']) {
     const r = spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), engine, 'spec', '--help'], { encoding: 'utf8' });
     eq(r.status, 0, `arkitect ${engine} spec is not a command: ${r.stderr}`);
