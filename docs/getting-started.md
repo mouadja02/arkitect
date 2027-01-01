@@ -69,14 +69,14 @@ the builder backs up the existing file before replacing it.
 By hand:
 
 ```bash
-arkitect excalidraw spec docs/orders.excalidraw > edit.json
+arkitect excalidraw spec docs/orders.excalidraw --with-edits > edit.json
 # edit edit.json
 arkitect excalidraw build edit.json --out docs/orders.excalidraw
 ```
 
-Use `drawio` and a `.drawio` file for the other engine. A rebuild reports
-shapes moved, restyled or added in an editor and keeps their backup, but those
-editor changes are not part of the carried spec. [cli.md](cli.md#excalidraw)
+Use `drawio` and a `.drawio` file for the other engine. `--with-edits` keeps what
+you moved or relabelled in the editor and names what a spec cannot hold, such as
+a colour; a rebuild replaces that and keeps a backup of it. [cli.md](cli.md#excalidraw)
 has the complete editing behaviour for both engines.
 
 ## 4. Put it in a README

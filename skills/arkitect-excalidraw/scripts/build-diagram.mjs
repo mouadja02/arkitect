@@ -52,6 +52,7 @@ import {
 } from '../../arkitect-drawio/scripts/lib/spec-numbers.mjs';
 import { textProblems, numbersAsText } from '../../arkitect-drawio/scripts/lib/spec-text.mjs';
 import { command } from '../../arkitect-drawio/scripts/lib/command.mjs';
+import { foldEdits, readEdits, carriedBy } from '../../arkitect-drawio/scripts/lib/fold-edits.mjs';
 import { STYLE, HOUSE_ACCENTS, resolveStyle, loadStyleOrWarn, styleSummary, printedStyle } from './lib/style-tokens.mjs';
 
 // ---------------------------------------------------------------- style
@@ -730,6 +731,7 @@ const builtPrint = (elements) => {
 // and box too.
 const LOOK = ['strokeColor', 'backgroundColor', 'fillStyle', 'strokeWidth', 'strokeStyle', 'roughness', 'opacity'];
 const LINEAR = new Set(['arrow', 'line']);
+const wordsOf = (el) => el.originalText ?? el.text ?? '';
 function elementPrint(el) {
   const round = (n, by = 1) => Math.round((Number(n) || 0) * by) / by;
   const fields = el.type === 'text' ? [el.originalText ?? el.text, el.fontSize, el.fontFamily, el.textAlign, el.strokeColor, el.opacity]
@@ -770,6 +772,133 @@ export function changedElements(oldText) {
   }
   return [...changed.values()];
 }
+// The same fields without where an element sits, how big it is or what it says,
+// which lib/fold-edits.mjs compares by themselves.
+const styleOf = (el) => JSON.stringify(el.type === 'text' ? [el.type, el.fontSize, el.fontFamily, el.textAlign, el.strokeColor, el.opacity]
+  : [el.type, ...LOOK.map((k) => el[k]), ...(LINEAR.has(el.type) ? [el.startArrowhead, el.endArrowhead] : [Math.round((Number(el.angle) || 0) * 100), el.roundness?.type, el.fileId])]);
+
+// A scene, the file or a build, as lib/fold-edits.mjs compares them: what each
+// entry of `spec` looks like. `like` is the same description of a fresh build,
+// which says which of an icon's texts is its label and how many elements an
+// entry has: a shape copied in the app keeps its stamp, so more than that means
+// one of them is not the spec's.
+function describeScene(scene, spec, like = null) {
+  const live = (scene.elements ?? []).filter((el) => el && typeof el === 'object' && !el.isDeleted);
+  const tagOf = (el) => el.customData?.arkitect;
+  const byId = new Map(live.map((el) => [el.id, el]));
+  const was = new Map((like?.items ?? []).map((item) => [`${item.kind}:${item.index}`, item]));
+  const touched = (els) => els.some((el) => typeof tagOf(el)?.built === 'string' && tagOf(el).built !== elementPrint(el));
+  // Typed into a shape or onto a line that had no label: the app's own text, with no stamp.
+  const typed = (els) => live.find((el) => el.type === 'text' && !tagOf(el) && els.some((host) => host.id === el.containerId)) ?? null;
+  const same = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim();
+  // Which text is the label: in a build, the one that says what the spec says;
+  // in the file, the one stamped as that was, or the one in its place.
+  const labelIn = (els, label, before) => {
+    const texts = els.filter((el) => el.type === 'text');
+    if (!like) return label == null ? null : texts.find((el) => same(wordsOf(el), label)) ?? null;
+    if (!before?.labelled) return typed(els);
+    return texts.find((el) => tagOf(el).built === before.labelled.built) ?? (texts.length === before.labelled.of ? texts[before.labelled.at] : null);
+  };
+
+  const entry = (kind, item, index, els) => {
+    if (!els.length) return null;
+    const before = was.get(`${kind}:${index}`);
+    const framed = els.find((el) => el.type === 'frame');
+    const label = framed ? null : labelIn(els, item.label, before);
+    const rest = els.filter((el) => el !== label);
+    const shapes = rest.filter((el) => el.type !== 'text');
+    const texts = els.filter((el) => el.type === 'text');
+    return {
+      kind, id: item.id, index, touched: touched(els),
+      // The stamp leaves a text's place out, so a node that is only text always says where it is.
+      textOnly: !shapes.length, swept: !shapes.length,
+      box: bbox(shapes.length ? shapes : els),
+      text: framed ? framed.name : label && wordsOf(label),
+      labelled: label && { built: tagOf(label)?.built, at: texts.indexOf(label), of: texts.length },
+      look: rest.map(styleOf).join(), textLook: label ? styleOf(label) : null,
+      words: rest.filter((el) => el.type === 'text').map(wordsOf).join('\n'),
+      count: rest.length, unclear: Boolean(before && touched(els) && before.count !== rest.length),
+    };
+  };
+  const tagged = (key, id) => live.filter((el) => tagOf(el)?.[key] === id);
+  const boundaries = (spec.boundaries ?? []).map((b, i) => entry('boundary', b, i, tagged('boundary', b.id)));
+  const nodes = (spec.nodes ?? []).map((n, i) => entry('node', n, i, tagged('node', n.id)));
+  // A scope holds nothing in the app, so what is inside one is what sits inside it.
+  const boxes = new Map(boundaries.filter(Boolean).map((b) => [b.id, b.box]));
+  for (const [list, items] of [[spec.boundaries ?? [], boundaries], [spec.nodes ?? [], nodes]]) {
+    for (const item of items) {
+      const box = item && boxes.get(list[item.index].parent);
+      if (!box) continue;
+      const [x, y] = [item.box.x + item.box.width / 2, item.box.y + item.box.height / 2];
+      item.parent = x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height ? list[item.index].parent : null;
+    }
+  }
+
+  const nameOf = (e) => String(e.id ?? `${e.from}->${e.to}`);
+  const end = (binding) => {
+    const tag = tagOf(byId.get(binding?.elementId) ?? {});
+    return tag?.node != null ? `node:${tag.node}` : tag?.boundary != null ? `boundary:${tag.boundary}` : 'nothing';
+  };
+  const edges = (spec.edges ?? []).map((e, index, all) => {
+    // Two edges between one pair share a name, and are told apart by their order.
+    const twins = all.filter((x) => nameOf(x) === nameOf(e));
+    const els = live.filter((el) => String(tagOf(el)?.edge) === nameOf(e));
+    const arrows = els.filter((el) => el.type === 'arrow');
+    if (!arrows.length) return null;
+    const a = arrows[twins.indexOf(e)];
+    const names = els.filter((el) => el.type === 'text');
+    const named = twins.filter((x) => x.label);
+    const base = { kind: 'edge', id: nameOf(e), index, name: `${e.from} -> ${e.to}` };
+    if (arrows.length !== twins.length || (twins.length > 1 && names.length !== named.length)) return { ...base, unclear: true };
+    const label = names.find((el) => el.containerId === a.id) ?? (e.label ? names[named.indexOf(e)] : null) ?? typed([a]);
+    return {
+      ...base, touched: touched([a, ...(label ? [label] : [])]) || Boolean(e.label) !== Boolean(label),
+      text: label && wordsOf(label), look: styleOf(a), textLook: label ? styleOf(label) : null,
+      ends: `${end(a.startBinding)}\n${end(a.endBinding)}`,
+    };
+  });
+
+  // The title is the first text of the chrome, the legend the rest of it.
+  const chrome = live.filter((el) => tagOf(el)?.chrome);
+  const before = was.get('title:0');
+  const title = !spec.title ? null : like ? chrome.find((el) => before && tagOf(el).built === before.built)
+    ?? chrome.find((el) => el.type === 'text' && !was.get('legend:0')?.prints.includes(tagOf(el).built)) : chrome[0];
+  const legend = chrome.filter((el) => el !== title);
+  return {
+    id: '', name: '',
+    items: [
+      ...boundaries, ...nodes, ...edges,
+      title && { kind: 'title', id: 'title', index: 0, touched: touched([title]), built: tagOf(title).built, text: wordsOf(title), textLook: styleOf(title) },
+      legend.length && { kind: 'legend', id: 'legend', index: 0, touched: touched(legend), prints: legend.map((el) => tagOf(el).built), look: legend.map((el) => styleOf(el) + wordsOf(el)).join() },
+    ].filter(Boolean),
+  };
+}
+const readerOf = (text, spec, style) => ({
+  build: (s) => { const { scene, pitch } = buildDiagram(s, { style }); return { scene, pitch, pages: [describeScene(scene, s)] }; },
+  file: ({ pages }) => [describeScene(JSON.parse(text), spec, pages[0])],
+  added: ({ scene }) => droppedElements(text, scene),
+});
+
+// The carried spec with what was moved or relabelled in the app folded in
+// (#494), or null when no element records what the build drew.
+export const withEdits = (text, { style } = {}) => ((JSON.parse(text).elements ?? []).some((el) => typeof el?.customData?.arkitect?.built === 'string')
+  ? foldEdits(specOf(text), readerOf(text, specOf(text), style)) : null);
+
+// The changed entries this build does not draw as the scene has them: an edit
+// its spec already holds is not replaced, so there is nothing to say about it.
+function replacedElements(oldText, { scene }, spec, style) {
+  const changed = changedElements(oldText);
+  const before = changed.length ? specOf(oldText) : null;
+  if (!before) return changed;
+  let edits;
+  try { edits = readEdits(before, readerOf(oldText, before, style)); } catch { return changed; }
+  const kept = new Set(carriedBy(edits, [describeScene(scene, spec)]));
+  return changed.filter((c) => {
+    const mine = edits.filter((e) => (c.label ? e.kind === c.label && e.id === c.id : ['title', 'legend'].includes(e.kind)));
+    return !mine.length || !mine.every((e) => kept.has(e));
+  });
+}
+
 // Library icons the replaced scene drew hatched that this build draws solid
 // though their node names no fillStyle, as one note with the fill that keeps
 // them: a rebuild does not follow the file by itself (#527). Null when none.
@@ -1732,7 +1861,7 @@ function assemble(written, style) {
   })));
   if (nonFinite.length) throw new SpecError(nonFinite);
 
-  return { scene, report };
+  return { scene, report, pitch: { col: L.colPitch, row: L.rowPitch } };
 }
 
 // The app writes the same `source` an Arkitect scene does, so the sign is the
@@ -1823,7 +1952,7 @@ function main(argv) {
     try {
       const old = readFileSync(out, 'utf8');
       dropped = droppedElements(old, scene);
-      changed = changedElements(old);
+      changed = replacedElements(old, built, spec, style);
       flattened = flattenedNote(out, old, scene, spec, report.icons);
     } catch { /* not a scene: it drops nothing it can name */ }
   }
