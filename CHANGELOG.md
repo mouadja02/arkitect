@@ -11,6 +11,10 @@ separate file, no naming scheme, no required format beyond that.
 
 ## [Unreleased]
 
+### Added
+
+- `arkitect <engine> spec <file> --with-edits`, in both engines, prints the carried spec with what someone moved or relabelled in an editor folded in, so the next rebuild keeps it (#494, Refs #403). A moved node or boundary gets the fractional `col` and `row` of where it sits, and a retyped node, boundary, edge or title its new text; every other change (a colour, a size, a route, a shape added, copied or deleted) is named on stderr as not carried. An icon found by its label keeps its mark when it is relabelled. Plain `spec` prints what it did, and its warning about an edited file now names the flag. A rebuild no longer lists a moved or relabelled shape in `notes`, or keeps a `-kept` backup for it, when the new build draws it as the file has it; anything it does replace is named and kept as before. `AGENTS.md` and both `references/editing.md` use the flag, so how agents edit a file someone touched is for the eval to say.
+
 ### Changed
 
 - The interview ladder leaves the default reading path of both drawing skills (#446, Refs #422). The ten questions, the one-question-at-a-time paragraph and the stop rule move, word for word, to `references/interview.md` in each engine. `SKILL.md` keeps the decision whether to ask, and step 1 now says to read that file before asking or when carrying on an interview, above the unchanged one-question sentence. `AGENTS.md` §2.1 points at the file. Draw.io's `SKILL.md` plus its largest pattern falls from 11,905 to 10,732 bytes and Excalidraw's from 11,998 to 10,821, of 12,000; a run that interviews reads one more file, about 1.4 KB. No command or output changes. Whether the interview behaves differently is for the eval to say.

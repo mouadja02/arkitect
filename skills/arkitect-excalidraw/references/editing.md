@@ -11,13 +11,14 @@ scene; the builder keeps the style, routing, bindings and icons, and backs the
 scene up:
 
 ```bash
-node scripts/spec.mjs "<file>" > edit.spec.json   # exit 1: no spec, read on
+node scripts/spec.mjs "<file>" --with-edits > edit.spec.json   # exit 1: no spec, read on
 node scripts/build-diagram.mjs edit.spec.json --out "<file>"
 ```
 
-The build's `notes` name every element added since and keep its backup; put
-each one in the spec and rebuild. If `spec.mjs` says an editor saved the scene,
-a colour or position changed there is not in the spec: edit in place instead.
+`--with-edits` folds in what someone moved or relabelled in the app, and lists
+what it could not carry. Put an added element in the spec; if it lists a colour
+or size, edit in place instead. Give the build `--defaults` only if `spec.mjs`
+had it too.
 A rebuild draws library icons solid. Where the scene drew them hatched, `notes`
 say which `fillStyle` keeps them: put it on every icon node and rebuild.
 

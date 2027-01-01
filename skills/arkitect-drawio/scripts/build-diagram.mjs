@@ -29,7 +29,7 @@ import { backupExisting, pruneBackups, outProblem, replacesForeign, foreignNote,
 export { backupExisting, pruneBackups, DEFAULT_KEEP_BACKUPS } from './lib/backups.mjs';
 import { resolve, unattended, drawnMark, catalogId, recommendedSize, styleSafeDataUri, loadCatalog, onDemandNext, lifecycleOf, EXCALIDRAW_ITEM } from './find-icon.mjs';
 import { getLogo, logoStyle, logoBox, DEFAULT_LOGO_SIZE } from './fetch-logo.mjs';
-import { parseCliOrExit, exitUsage, parseMxfile, extractCells, parseStyle, parseDataUri, SPEC_ATTR, carriedSpec, diagramInImage } from './lib/drawio-core.mjs';
+import { parseCliOrExit, exitUsage, parseMxfile, extractCells, parseStyle, parseDataUri, unescapeXml, SPEC_ATTR, carriedSpec, diagramInImage } from './lib/drawio-core.mjs';
 import { staleImageNotes } from './lib/embedded-images.mjs';
 export { SPEC_ATTR };
 import { readJson } from './lib/read-json.mjs';
@@ -50,6 +50,7 @@ import { planEdges, readEnd, SIDES } from './lib/edge-plan.mjs';
 import { captionBox } from './lib/routes.mjs';
 import { todoOf, verdict } from './lib/todo.mjs';
 import { validateFile, RESTATED } from './validate-drawio.mjs';
+import { foldEdits, readEdits, carriedBy } from './lib/fold-edits.mjs';
 
 // ---------------------------------------------------------------- tokens
 
@@ -352,6 +353,22 @@ export const pagesOf = (spec) => (Array.isArray(spec.pages)
 // No node and no boundary. A list that is not an array has its own error.
 const drawsNothing = (page) => ['nodes', 'boundaries'].every((key) => page[key] === undefined
   || (Array.isArray(page[key]) && !page[key].length));
+
+// The id each of a page's edges is written under. An automatic one skips any id
+// the spec already uses, so a node called `e1` never shares its id with the
+// first unnamed edge (#36).
+function edgeIds(page) {
+  const taken = new Set([...(page.boundaries ?? []), ...(page.nodes ?? []), ...(page.edges ?? [])].map((x) => x.id));
+  let seq = 0;
+  return (page.edges ?? []).map((e) => {
+    let id = e.id;
+    while (id === undefined) {
+      const next = `e${++seq}`;
+      if (!taken.has(next)) id = next;
+    }
+    return id;
+  });
+}
 
 export function validateSpec(spec) {
   if (!isObject(spec)) return ['spec: expected a JSON object'];
@@ -783,19 +800,12 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
         return { width: Math.max(...lines.map((l) => l.length)) * T.fontEdgeLabel * 0.55 + 8, height: lines.length * T.fontEdgeLabel * 1.25 + 4 };
       },
     });
-    // An automatic edge id skips any id the spec already uses, so a node called
-    // `e1` never shares its id with the first unnamed edge (#36).
-    const taken = new Set([...boundaries, ...(spec.nodes ?? []), ...(spec.edges ?? [])].map((x) => x.id));
-    let edgeSeq = 0;
+    const ids = edgeIds(spec);
     for (const [i, e] of (spec.edges ?? []).entries()) {
       if (e.kind != null && !Object.hasOwn(EDGE_KINDS, e.kind)) {
         report.unknownKinds.push({ field: `${at}edges[${i}].kind`, value: e.kind, drawnAs: 'flow', valid: Object.keys(EDGE_KINDS) });
       }
-      let id = e.id;
-      while (id === undefined) {
-        const next = `e${++edgeSeq}`;
-        if (!taken.has(next)) id = next;
-      }
+      const id = ids[i];
       // Drawn to the border, where it reads as the nearest child's (#245).
       for (const end of ['from', 'to']) {
         if (!byBoundaryId.has(e[end])) continue;
@@ -895,7 +905,7 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
   const xml = `<mxfile host="Electron" agent="arkitect-drawio" version="29.0.3"${count} ${SPEC_ATTR}="${esc(carried)}"`
     + ` ${BUILT_ATTR}="${builtRecord(pagesXml)}">\n${pagesXml}\n</mxfile>\n`;
 
-  return { xml, report };
+  return { xml, report, pitch: { col: L.colPitch, row: L.rowPitch } };
 }
 
 // The builder writes agent="arkitect-drawio" on <mxfile>; Draw.io Desktop
@@ -932,23 +942,115 @@ export function droppedCells(oldText, newXml) {
 export const BUILT_ATTR = 'arkitect-built';
 const short = (value) => createHash('sha256').update(value).digest('base64url').slice(0, 8);
 const num = (n) => Math.round((Number(n) || 0) * 10) / 10;
-function cellPrint(c) {
+function lookOf(c) {
   const s = parseStyle(c.style);
-  const style = Object.keys(s).sort().map((k) => {
+  return Object.keys(s).sort().map((k) => {
     const image = k === 'image' && typeof s[k] === 'string' ? parseDataUri(s[k]) : null;
     return `${k}=${image ? image.hash : s[k]}`;
   }).join(';');
+}
+function cellPrint(c) {
+  const style = lookOf(c);
   const g = c.geometry ?? {};
   const geometry = [g.x, g.y, g.width, g.height, g.offset?.x, g.offset?.y, ...c.points.flatMap((p) => [p.x, p.y])].map(num).join(',');
   return short([style, c.value, c.parent, c.source ?? '', c.target ?? '', geometry].join('\u0000'));
 }
 const recordable = (c) => c.id && (c.vertex || c.edge);
 const builtRecord = (pagesXml) => cellsOf(pagesXml).filter(recordable).map((c) => `${short(c.at)}:${cellPrint(c)}`).join(' ');
+const recordOf = (text) => new Map((parseMxfile(text).attrs[BUILT_ATTR] ?? '').split(' ').filter(Boolean).map((pair) => pair.split(':')));
+const changedFrom = (record) => (c) => recordable(c) && record.has(short(c.at)) && record.get(short(c.at)) !== cellPrint(c);
 export function changedCells(oldText) {
-  const record = new Map((parseMxfile(oldText).attrs[BUILT_ATTR] ?? '').split(' ').filter(Boolean).map((pair) => pair.split(':')));
+  const record = recordOf(oldText);
   if (!record.size) return [];
-  return cellsOf(oldText).filter((c) => recordable(c) && record.has(short(c.at)) && record.get(short(c.at)) !== cellPrint(c))
-    .map((c) => ({ id: c.id, label: plainText(c.value) }));
+  return cellsOf(oldText).filter(changedFrom(record))
+    .map((c) => ({ id: c.id, label: plainText(c.value), page: c.at.split('\u0000')[0], line: c.edge || c.id.endsWith('-lbl') }));
+}
+
+// A label as the spec writes one. Desktop's editor leaves a line as <br> or as
+// a <div>, and any tag left after those is formatting a spec cannot hold.
+function labelOf(value) {
+  const lines = value.replace(/<div[^>]*>\s*<br[^>]*>\s*<\/div>/gi, '<br>').replace(/<br[^>]*>/gi, '\n')
+    .replace(/(?:<\/?(?:div|p)\b[^>]*>)+/gi, (_, at) => (at ? '\n' : '')).replace(/\n$/, '');
+  const text = lines.replace(/<\/?[a-z][^>]*>/gi, '');
+  return { text: unescapeXml(text.replace(/&nbsp;|\u00a0/g, ' ')), formatted: text !== lines };
+}
+
+// A diagram, the file or a build, page by page as lib/fold-edits.mjs compares
+// them: what each entry of `spec` looks like in `text`, in page coordinates.
+function describePages(text, spec) {
+  const changed = changedFrom(recordOf(text));
+  const pages = parseMxfile(text).pages;
+  return pagesOf(spec).map(({ page, id: pageId, name }) => {
+    const at = pages.find((p) => p.id === pageId);
+    const cells = new Map((at ? extractCells(at.xml) : []).map((c) => [c.id, { ...c, at: `${pageId}\u0000${c.id}` }]));
+    // Every container a cell is in, a group someone made in the editor included.
+    const above = (c) => {
+      const chain = [];
+      for (let p = cells.get(c.parent); p && p.id !== '0' && p.id !== '1' && !chain.includes(p); p = cells.get(p.parent)) chain.push(p);
+      return chain;
+    };
+    const boundaryIds = new Set((page.boundaries ?? []).map((b) => b.id));
+    const shape = (kind, id, index) => {
+      const c = cells.get(id);
+      if (!c) return null;
+      const chain = above(c);
+      const sum = (key) => [c, ...chain].reduce((n, x) => n + (x.geometry?.[key] ?? 0), 0);
+      return {
+        kind, id, index, touched: changed(c), swept: chain.some((p) => changed(p) || !boundaryIds.has(p.id)),
+        box: { x: sum('x'), y: sum('y'), width: c.geometry?.width ?? 0, height: c.geometry?.height ?? 0 },
+        ...labelOf(c.value), look: lookOf(c), parent: chain.find((p) => boundaryIds.has(p.id))?.id ?? null,
+      };
+    };
+    const end = (id) => `${boundaryIds.has(id) ? 'boundary' : 'node'}:${id}`;
+    const ids = edgeIds(page);
+    const edge = (e, index) => {
+      const c = cells.get(ids[index]);
+      if (!c) return null;
+      const label = cells.get(`${c.id}-lbl`);
+      return {
+        kind: 'edge', id: c.id, index, name: `${e.from} -> ${e.to}`, touched: changed(c) || Boolean(label && changed(label)),
+        // One with no label takes what is typed on the line itself.
+        ...labelOf(label?.value ?? c.value), look: lookOf(c) + (label ? c.value : ''), ends: `${end(c.source)}\n${end(c.target)}`,
+        route: c.points.map((p) => `${num(p.x)},${num(p.y)}`).join(' '),
+        textLook: label ? lookOf(label) : null,
+        textAt: label ? [label.geometry?.x, label.geometry?.offset?.x, label.geometry?.offset?.y].map(num).join() : null,
+      };
+    };
+    const legend = [...cells.values()].filter((c) => /^legend(?:-[abet]\d+)?$/.test(c.id));
+    return {
+      id: pageId, name, renamed: at && at.name !== name ? at.name : null,
+      items: [
+        ...(page.boundaries ?? []).map((b, i) => shape('boundary', b.id, i)), ...(page.nodes ?? []).map((n, i) => shape('node', n.id, i)),
+        ...(page.edges ?? []).map(edge), ...['title', 'subtitle'].filter((key) => page[key]).map((key) => shape(key, key, 0)),
+        legend.length ? { kind: 'legend', id: 'legend', index: 0, touched: legend.some(changed), look: legend.map(cellPrint).join() } : null,
+      ].filter(Boolean),
+    };
+  });
+}
+const readerOf = (text, spec, style) => ({
+  build: (s) => { const { xml, pitch } = buildDiagram(s, { style }); return { xml, pitch, pages: describePages(xml, s) }; },
+  file: () => describePages(text, spec),
+  added: ({ xml }) => droppedCells(text, xml),
+});
+
+// The carried spec with what was moved or relabelled in an editor folded in
+// (#494), or null when the file records no build to compare it with.
+export const withEdits = (text, { style } = {}) => (recordOf(text).size ? foldEdits(specOf(text), readerOf(text, specOf(text), style)) : null);
+
+// The changed cells this build does not draw as the file has them: an edit its
+// spec already holds is not replaced, so there is nothing to say about it.
+function replacedCells(oldText, { xml }, spec, style) {
+  const changed = changedCells(oldText);
+  const before = changed.length ? specOf(oldText) : null;
+  if (!before) return changed;
+  let edits;
+  try { edits = readEdits(before, readerOf(oldText, before, style)); } catch { return changed; }
+  const kept = new Set(carriedBy(edits, describePages(xml, spec)));
+  return changed.filter((c) => {
+    const mine = edits.filter((e) => e.page === c.page && e.id === c.id.replace(/-lbl$/, ''));
+    // A connector with no edit of its own only followed a shape that moved.
+    return mine.length ? !mine.every((e) => kept.has(e)) : !c.line;
+  });
 }
 
 const USAGE = 'usage: build-diagram.mjs <spec.json> --out <file.drawio> [--keep-backups N] [--defaults]\n'
@@ -1017,7 +1119,7 @@ function main(argv) {
     try {
       const old = readFileSync(out, 'utf8');
       dropped = droppedCells(old, xml);
-      changed = changedCells(old).filter((c) => !dropped.some((d) => d.id === c.id));
+      changed = replacedCells(old, built, spec, style).filter((c) => !dropped.some((d) => d.id === c.id));
     } catch { /* a page it cannot read drops nothing it can name */ }
   }
   const backup = backupExisting(out, { kept: dropped.length + changed.length > 0 });

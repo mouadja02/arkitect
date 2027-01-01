@@ -79,7 +79,7 @@ export const droppedNote = (path, backup, dropped) => `${path} held ${dropped.le
 // drew and lists what no longer matches, `{ id, label }`, one per spec entry.
 export const changedNote = (path, backup, changed) => `${path} held ${changed.length} shape${changed.length > 1 ? 's' : ''} `
   + `restyled, moved or relabelled in an editor since it was built, which this build draws as the spec says: ${listed(changed)}. `
-  + keptAt(backup);
+  + `To keep what was moved or relabelled, rebuild from that file's spec, printed with --with-edits. ${keptAt(backup)}`;
 
 // Retention (#49). Every rebuild leaves a backup, so a build-look-fix loop used
 // to leave ten or twenty beside the user's diagram. After a successful write
