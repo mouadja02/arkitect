@@ -5397,7 +5397,8 @@ test('`drawio spec --with-edits` keeps a moved node and a new label through a re
   const fresh = builder.buildDiagram(placed).xml;
   eq(why(fresh), '', 'an untouched file');
   eq(why(fresh.replace(/<mxCell id="cache"[\s\S]*?<\/mxCell>/, '')), 'cache: deleted', 'a deleted node');
-  eq(why(fresh.replace(/(<mxCell id="db"[\s\S]*?height=")60/, '$1120')), 'db: resized', 'a resize from one edge is not a move');
+  const taller = builder.withEdits(fresh.replace(/(<mxCell id="db"[\s\S]*?height=")60/, '$1120'));
+  eq(JSON.stringify([taller.moved, taller.resized, taller.left]), '[[],["db"],[]]', 'a resize from one edge is not a move');
   eq(why(fresh.replace('value="writes"', 'value="&lt;b&gt;writes&lt;/b&gt;"')), 'api -> db: text formatting', 'bold text');
   eq(why(fresh.replace(/(<mxCell id="e1"[^>]*target=")db/, '$1cache')), 'api -> db: reconnected', 'an edge dropped on another node');
   eq(why(move(fresh.replace(/(<mxCell id="db"[^>]*parent=")vpc/, '$11'), 'db', 400, 300)), 'db: taken out of "vpc"', 'a node dragged out of its container');
@@ -5416,6 +5417,71 @@ test('`drawio spec --with-edits` keeps a moved node and a new label through a re
   const old = cli('spec', out, '--with-edits', '--defaults');
   assert(old.status === 0 && /before builds recorded/.test(old.stderr) && JSON.stringify(JSON.parse(old.stdout)) === JSON.stringify(builder.specOf(readFileSync(out, 'utf8'))), old.stderr);
   eq(cli('spec', out, '--defaults').status, 2, '--defaults alone');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+// A box widened by hand went back to the builder's size, though a node has a
+// `width` and a `height` to hold it. Size is folded in with the centre it moved:
+// a node is drawn centred on its cell, so an edge dragged out moves that too.
+test('`drawio spec --with-edits` keeps the size someone gave a node, and names a stretched mark and a boundary (#494)', () => {
+  const dir = join(TMP, 'p494-size');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const cli = (...args) => spawnSync(process.execPath, [join(ROOT, 'bin', 'arkitect.mjs'), 'drawio', ...args], { encoding: 'utf8' });
+  const out = join(dir, 'a.drawio');
+  const json = join(dir, 's.json');
+  const boxOf = (xml, id) => {
+    const cells = new Map(core.extractCells(core.parseMxfile(xml).pages[0].xml).map((c) => [c.id, c]));
+    const { width, height } = cells.get(id).geometry;
+    const sum = { x: 0, y: 0, width, height };
+    for (let c = cells.get(id); c?.geometry; c = cells.get(c.parent)) { sum.x += c.geometry.x ?? 0; sum.y += c.geometry.y ?? 0; }
+    return sum;
+  };
+  const resize = (xml, id, change) => xml.replace(new RegExp(`(<mxCell id="${id}"[\\s\\S]*?<mxGeometry )x="(-?\\d+)" y="(-?\\d+)" width="(\\d+)" height="(\\d+)"`),
+    (_, a, ...n) => { const g = change(...n.slice(0, 4).map(Number)); return `${a}x="${g[0]}" y="${g[1]}" width="${g[2]}" height="${g[3]}"`; });
+  const placed = { title: 'Orders', boundaries: [{ id: 'vpc', label: 'Production VPC' }],
+    nodes: [{ id: 'api', label: 'Orders API', parent: 'vpc', col: 0 }, { id: 'db', label: 'Orders DB', parent: 'vpc', col: 1 },
+      { id: 'cache', kind: 'icon', label: 'Redis', col: 2 }, { id: 'n', kind: 'note', label: 'Assumption: one region', row: 2 }],
+    edges: [{ from: 'api', to: 'db', label: 'writes' }, { from: 'api', to: 'cache' }] };
+  const unplaced = { ...placed, nodes: placed.nodes.map(({ col, row, ...n }) => n) };
+  for (const [name, spec] of [['placed', placed], ['placed by the builder', unplaced]]) {
+    writeFileSync(json, JSON.stringify(spec));
+    cli('build', json, '--out', out, '--defaults');
+    // One edge dragged, a corner dragged, a mark scaled, and a box both moved and resized.
+    let edited = readFileSync(out, 'utf8').replace('agent="arkitect-drawio"', 'agent="Mozilla/5.0 draw.io/29.0.3"');
+    edited = resize(edited, 'api', (x, y, w, h) => [x - 50, y, w + 50, h]);
+    edited = resize(edited, 'db', (x, y, w, h) => [x, y, w + 31, h + 44]);
+    edited = resize(edited, 'cache', (x, y, w, h) => [x, y, w * 1.5, h * 1.5]);
+    edited = resize(edited, 'n', (x, y, w, h) => [x + 200, y + 90, w + 60, h + 20]);
+    writeFileSync(out, edited);
+    const folded = cli('spec', out, '--with-edits', '--defaults');
+    assert(/moved "n"; resized "api", "db", "cache", "n"\./.test(folded.stderr) && !/not carried/.test(folded.stderr), `${name}: ${folded.stderr}`);
+    eq(/give each node you add its own/.test(folded.stderr), spec === unplaced, `${name}: says when it placed the page`);
+    writeFileSync(json, folded.stdout);
+    const built = JSON.parse(cli('build', json, '--out', out, '--defaults').stdout);
+    eq(built.notes.join(), '', `${name}: a rebuild that keeps every size has nothing to say`);
+    assert(!/-kept/.test(built.backup), `${name}: ${built.backup}`);
+    const now = readFileSync(out, 'utf8');
+    for (const id of ['api', 'db', 'cache', 'n']) {
+      const [is, was] = [boxOf(now, id), boxOf(edited, id)];
+      assert(Object.keys(was).every((k) => Math.abs(is[k] - was[k]) <= 1), `${name}, ${id}: ${JSON.stringify(is)}, left at ${JSON.stringify(was)}`);
+    }
+  }
+
+  // Resized about its centre, a page that placed nothing still places nothing.
+  const about = builder.withEdits(resize(builder.buildDiagram(unplaced).xml, 'db', (x, y, w, h) => [x - 20, y - 10, w + 40, h + 20]));
+  eq(JSON.stringify(about.spec.nodes), JSON.stringify(unplaced.nodes.map((n) => (n.id === 'db' ? { ...n, width: 230, height: 80 } : n))), 'the size and no place');
+  // What no field holds is named, and the spec left alone.
+  const fresh = builder.buildDiagram(placed).xml;
+  for (const [id, what] of [['cache', 'a mark pulled out of its proportions'], ['vpc', 'a boundary']]) {
+    const { left, resized, spec } = builder.withEdits(resize(fresh, id, (x, y, w, h) => [x, y, w + 80, h]));
+    eq(JSON.stringify([left, resized]), JSON.stringify([[{ name: id, why: 'resized' }], []]), what);
+    eq(JSON.stringify(spec), JSON.stringify(placed), `${what}: the spec as it was`);
+  }
+  // A mark no pack has draws a labelled box, which is as wide and high as it says.
+  const boxed = { nodes: [{ id: 'a', kind: 'icon', icon: 'plorbatron', label: 'Plorbatron' }, { id: 'b', label: 'B', col: 1 }] };
+  const wide = builder.withEdits(resize(builder.buildDiagram(boxed).xml, 'a', (x, y, w, h) => [x, y, w + 80, h]));
+  eq(JSON.stringify([wide.resized, wide.left, wide.spec.nodes[0].width, wide.spec.nodes[0].height]), '[["a"],[],158,78]', 'an icon drawn as a box');
   rmSync(dir, { recursive: true, force: true });
 });
 

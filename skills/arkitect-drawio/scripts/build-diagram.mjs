@@ -905,7 +905,7 @@ export function buildDiagram(spec, { style = resolveStyle() } = {}) {
   const xml = `<mxfile host="Electron" agent="arkitect-drawio" version="29.0.3"${count} ${SPEC_ATTR}="${esc(carried)}"`
     + ` ${BUILT_ATTR}="${builtRecord(pagesXml)}">\n${pagesXml}\n</mxfile>\n`;
 
-  return { xml, report, pitch: { col: L.colPitch, row: L.rowPitch } };
+  return { xml, report, pitch: { col: L.colPitch, row: L.rowPitch, mark: T.iconSize } };
 }
 
 // The builder writes agent="arkitect-drawio" on <mxfile>; Draw.io Desktop
@@ -998,6 +998,9 @@ function describePages(text, spec) {
       return {
         kind, id, index, touched: changed(c), swept: chain.some((p) => changed(p) || !boundaryIds.has(p.id)),
         box: { x: sum('x'), y: sum('y'), width: c.geometry?.width ?? 0, height: c.geometry?.height ?? 0 },
+        // An icon that drew its mark fits it to `width`; anything else, one that
+        // drew a labelled box included, is as wide and high as it says.
+        sized: kind !== 'node' ? null : iconKind(page.nodes[index]).kind === 'icon' && parseStyle(c.style).shape === 'image' ? 'mark' : 'box',
         ...labelOf(c.value), look: lookOf(c), parent: chain.find((p) => boundaryIds.has(p.id))?.id ?? null,
       };
     };
@@ -1033,8 +1036,8 @@ const readerOf = (text, spec, style) => ({
   added: ({ xml }) => droppedCells(text, xml),
 });
 
-// The carried spec with what was moved or relabelled in an editor folded in
-// (#494), or null when the file records no build to compare it with.
+// The carried spec with what was moved, resized or relabelled in an editor
+// folded in (#494), or null when the file records no build to compare it with.
 export const withEdits = (text, { style } = {}) => (recordOf(text).size ? foldEdits(specOf(text), readerOf(text, specOf(text), style)) : null);
 
 // The changed cells this build does not draw as the file has them: an edit its
