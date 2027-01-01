@@ -25,6 +25,14 @@ const MAX_COORD = 200000;
 // The values Excalidraw draws; the builder reports anything else (#380).
 export const STROKE_STYLES = ['solid', 'dashed', 'dotted'];
 export const FILL_STYLES = ['hachure', 'cross-hatch', 'solid', 'zigzag'];
+// Every end the app draws, read back from a scene it saved, and the older names
+// it still opens, with what it saves each one as (#490).
+export const ARROWHEADS = ['arrow', 'triangle', 'triangle_outline', 'circle', 'circle_outline', 'bar',
+  'diamond', 'diamond_outline', 'cardinality_one', 'cardinality_many', 'cardinality_one_or_many',
+  'cardinality_exactly_one', 'cardinality_zero_or_one', 'cardinality_zero_or_many'];
+export const OLD_ARROWHEADS = {
+  dot: 'circle', crowfoot_one: 'cardinality_one', crowfoot_many: 'cardinality_many', crowfoot_one_or_many: 'cardinality_one_or_many',
+};
 
 // The phrase in each warning that restates a key the build report lists, with
 // the entry to paste. `todo` leaves such a warning out once the key lists the
@@ -184,9 +192,10 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
       warnings.push(`element ${who(el.id)} sits outside +/-${MAX_COORD}px`);
     }
     // A value outside the format's own sets, written by hand or by a builder
-    // that copied it through (#380).
-    for (const [key, valid] of [['strokeStyle', STROKE_STYLES], ['fillStyle', FILL_STYLES]]) {
-      if (el[key] != null && !valid.includes(el[key])) {
+    // that copied it through (#380, #490).
+    for (const [key, valid] of [['strokeStyle', STROKE_STYLES], ['fillStyle', FILL_STYLES],
+      ['startArrowhead', ARROWHEADS], ['endArrowhead', ARROWHEADS]]) {
+      if (el[key] != null && !valid.includes(el[key]) && !(valid === ARROWHEADS && Object.hasOwn(OLD_ARROWHEADS, el[key]))) {
         warnings.push(`element ${who(el.id)} has ${key} "${el[key]}", which Excalidraw does not know; use ${valid.join(', ')}`);
       }
     }

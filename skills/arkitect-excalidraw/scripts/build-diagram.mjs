@@ -33,7 +33,7 @@ import {
 } from './lib/excalidraw-core.mjs';
 export { SPEC_KEY };
 import { resolveIcon, unattended } from './find-icon.mjs';
-import { connectorCrossings, crossesBorder, segmentHitsBox, STROKE_STYLES, FILL_STYLES, RESTATED, validateFile } from './validate-excalidraw.mjs';
+import { connectorCrossings, crossesBorder, segmentHitsBox, STROKE_STYLES, FILL_STYLES, ARROWHEADS, OLD_ARROWHEADS, RESTATED, validateFile } from './validate-excalidraw.mjs';
 import { todoOf, verdict, cap } from '../../arkitect-drawio/scripts/lib/todo.mjs';
 import { engineStore } from '../../arkitect-drawio/scripts/lib/store.mjs';
 import { staleImageNotes } from '../../arkitect-drawio/scripts/lib/embedded-images.mjs';
@@ -114,9 +114,6 @@ const ROUTES = ['auto', 'straight', 'elbow', 'avoid'];
 const ROUTINGS = ['elbow', 'points'];
 // The fields that hold text a scene draws (#488).
 const TEXT_FIELDS = { spec: ['title'], boundaries: ['label'], nodes: ['label', 'sublabel'], edges: ['label'] };
-// The arrowheads `references/excalidraw-format.md` lists, and `null` for none (#490).
-const ARROWHEADS = ['arrow', 'triangle', 'triangle_outline', 'dot', 'circle', 'circle_outline',
-  'bar', 'diamond', 'diamond_outline'];
 // #rgb, #rgba, #rrggbb or #rrggbbaa: what a CSS colour string in a scene may be.
 const HEX_COLOUR = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -960,6 +957,9 @@ function assemble(written, style) {
     report.unknownKinds.push({ field, value, drawnAs: fallback, valid });
     return fallback;
   };
+  // An older name is written as the one the app saves it under, or opening and
+  // saving the scene would read as an edit to the arrow (#403).
+  const head = (field, value, fallback) => (Object.hasOwn(OLD_ARROWHEADS, value ?? '') ? OLD_ARROWHEADS[value] : choose(field, value, ARROWHEADS, fallback));
   const accentName = (field, value, fallback) => {
     if (value == null || typeof value === 'object' || Object.hasOwn(PALETTE, value) || Object.hasOwn(HOUSE_ACCENTS, value)
       || /^#[0-9a-fA-F]{6}$/.test(value)) return value ?? fallback;
@@ -1534,8 +1534,8 @@ function assemble(written, style) {
       strokeWidth: edgeStyle.strokeWidth,
       strokeStyle: edgeStyle.strokeStyle,
       roughness: e.roughness ?? style.tokens.roughness,
-      endArrowhead: e.endArrowhead === null ? null : choose(`edges[${i}].endArrowhead`, e.endArrowhead, ARROWHEADS, 'arrow'),
-      startArrowhead: choose(`edges[${i}].startArrowhead`, e.startArrowhead, ARROWHEADS, null),
+      endArrowhead: e.endArrowhead === null ? null : head(`edges[${i}].endArrowhead`, e.endArrowhead, 'arrow'),
+      startArrowhead: head(`edges[${i}].startArrowhead`, e.startArrowhead, null),
       elbowed,
     });
     // The app keeps a fixed segment where it is when either end moves, and

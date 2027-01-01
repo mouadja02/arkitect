@@ -58,8 +58,10 @@ where you wrote 2 has not been corrupted.
 **arrow** / **line** — `points` (relative to the element's `x`/`y`, first is
 always `[0,0]`), `startBinding` / `endBinding`
 (`{ elementId, focus, gap }`), `startArrowhead` / `endArrowhead`
-(`null` `arrow` `triangle` `triangle_outline` `dot` `circle` `circle_outline`
-`bar` `diamond` `diamond_outline`), `elbowed`.
+(`null` `arrow` `triangle` `triangle_outline` `circle` `circle_outline` `bar`
+`diamond` `diamond_outline`, and the crow's feet `cardinality_one` `_many`
+`_one_or_many` `_exactly_one` `_zero_or_one` `_zero_or_many`), `elbowed`. The
+app opens `dot` and `crowfoot_*` and saves them as `circle` and `cardinality_*`.
 
 ### Elbow arrows
 
@@ -97,8 +99,8 @@ full set, taken from arrows the app itself wrote:
 - An elbow arrow **cannot carry a bound label**. Put the caption beside the line
   as free text.
 
-`fixedPoint` must be *absent*, not null, on a plain arrow: an arrow that carries
-the field is treated as elbowed.
+Leave `fixedPoint` *absent*, not null, on a plain arrow: the app works one out
+from where the arrow ends. `elbowed` is what makes an arrow an elbow.
 
 **image** — `fileId` into the scene's `files` map, `status: "saved"`, `scale`,
 `crop`.
@@ -132,6 +134,19 @@ but half-bound scenes drift, so the validator treats it as an error and
 
 `focus` is the offset of the aim point from the shape's centre, from -1 to 1;
 `gap` is the clear space left between arrowhead and shape.
+
+## What the app fills in on save
+
+Opened and saved untouched, in the image of 2026-05-06, a built scene keeps every
+position, point and colour, and comes back with (#412):
+
+| field | written here | saved by the app | why it is left to the app |
+|---|---|---|---|
+| `boundElements`, none | `null` | `[]` | read the same |
+| elbow arrow's binding | no `mode` | `mode: "orbit"` | its default |
+| plain arrow's binding | `focus`, `gap` | `mode` and `fixedPoint` instead | worked out from where the arrow ends; with a `mode` written it trusts the `fixedPoint` beside it, so never write one alone |
+| `line` | no `polygon` | `false` | its default |
+| `source`, `appState` | | its own origin and grid | they describe the app |
 
 ## Labels do not get the whole shape
 
