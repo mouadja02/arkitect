@@ -2593,7 +2593,7 @@ test('scripts/eval.sh exits with the verdict, and refuses Node 20 (#369)', () =>
   eq(failed.status, 1, 'a failed grader fails the run');
   const [keep, tmp] = readFileSync(join(dir, 'seen'), 'utf8').trim().split(' ');
   eq(keep, '1', 'the run is told to keep its temp dirs');
-  assert(tmp.includes('arkitect-eval-home'), `in a TMPDIR of its own: ${tmp}`);
+  assert(/\/ae\.\w+\/t$/.test(tmp), `in a TMPDIR of its own: ${tmp}`);
   eq(readFileSync(join(dir, 'out', 'traces', 'c-run1.jsonl'), 'utf8').trim(), 'trace', 'the trace is copied');
   assert(failed.stdout.includes('trace: traces/c-run1.jsonl'), `the failure names its trace:\n${failed.stdout.slice(-400)}`);
   assert(!existsSync(tmp), `the kept temp dir is removed: ${tmp}`);
@@ -2728,7 +2728,16 @@ test('scripts/eval.sh runs one case that writes a file first, and stops there if
   eq(other.status, 2, 'a preflight that failed for another reason stops it too');
   eq(other.calls, 'preflight', 'before the suite');
   assert(other.stderr.includes('preflight/summary.txt') && !other.stderr.includes('read-only'), `pointing at its summary:\n${other.stderr}`);
+  assert(!other.stderr.includes('The command it ran failed with'), `with no tool error to quote, none is announced:\n${other.stderr}`);
   assert(other.stderr.includes('FAIL  wrote-its-working-directory'), `and quoting what failed:\n${other.stderr}`);
+
+  // The grader only says the file is missing, so the sandbox's own words are shown (#516).
+  for (const content of ['Sandbox is required but failed to initialize: no sockets', [{ type: 'text', text: 'Sandbox is required but failed to initialize: no sockets' }]]) {
+    writeFileSync(trace, `${JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', is_error: true, content }] } })}\n`);
+    const noSandbox = run(0);
+    eq(noSandbox.status, 2, 'a sandbox that did not start stops the run');
+    assert(noSandbox.stderr.includes('The command it ran failed with:\nSandbox is required but failed to initialize: no sockets'), `in its own words:\n${noSandbox.stderr}`);
+  }
 
   const skipped = run(0, ['--no-preflight']);
   eq(skipped.status, 0, skipped.stderr);
@@ -2758,6 +2767,7 @@ test('scripts/eval.sh keeps its runs out of the folders the Linux eval sandbox m
   const result = join(dir, 'result.json');
   writeFileSync(result, JSON.stringify({ cases: [{ name: 'c', arms: { with: [{ score: 1, graders: [{ name: 'g', passed: true }] }] } }], aggregates: {} }));
   const seen = join(dir, 'seen');
+  let warned = '';
   const run = (os, tmpdir, args = []) => {
     stub('uname', `echo ${os}`);
     rmSync(seen, { force: true });
@@ -2766,28 +2776,35 @@ test('scripts/eval.sh keeps its runs out of the folders the Linux eval sandbox m
     if (tmpdir) env.TMPDIR = tmpdir;
     const r = spawnSync('bash', ['scripts/eval.sh', '--out', join(dir, 'out'), ...args], { cwd: ROOT, encoding: 'utf8', env });
     eq(r.status, 0, `${os}, TMPDIR ${tmpdir}:\n${r.stdout.slice(-400)}${r.stderr}`);
+    warned = r.stderr;
     return readFileSync(seen, 'utf8').trim().split('\n');
   };
   const own = join(dir, 'own');
   mkdirSync(own);
   const kept = run('Linux', own);
   eq(kept.length, 2, 'the preflight and the suite both ran');
-  assert(kept.every((t) => t.startsWith(`${own}/arkitect-eval-home.`)), `a TMPDIR of your own is used as it is: ${kept}`);
+  assert(kept.every((t) => t.startsWith(`${own}/ae.`)), `a TMPDIR of your own is used as it is: ${kept}`);
+  // The sandbox's sockets go 58 characters below that folder, and socat refuses a
+  // path over 108, so a longer one is named before anything is spent.
+  const socket = '/claude-eval-XXXXXX/tmp/claude-socks-0123456789abcdef.sock'.length;
+  eq(warned.includes('too long a path'), kept[0].length + socket > 108, `a folder too long for the sockets is named:\n${warned}`);
   const mac = run('Darwin', null);
-  assert(mac.every((t) => t.startsWith('/tmp/arkitect-eval-home.')), `macOS is left alone: ${mac}`);
+  assert(!warned.includes('too long a path'), `and not on macOS:\n${warned}`);
+  assert(mac.every((t) => t.startsWith('/tmp/ae.')), `macOS is left alone: ${mac}`);
 
   // A checkout under /tmp has its stand-in home there too, and no better place.
   const denied = /^\/(tmp|var\/tmp|dev\/shm|run\/shm)\//;
   if (denied.test(`${realpathSync(dir)}/`)) { console.log('      (this checkout is under a temp folder, so the move was not checked)'); }
   else {
-    const cache = join(dir, '.cache', 'arkitect-eval');
+    const cache = join(dir, '.cache', 'arkitect');
     const link = join(dir, 'link');
     symlinkSync('/tmp', link);
     // macOS resolves /tmp to /private/tmp, so a link to it says nothing there.
     for (const tmpdir of [null, '/tmp', '/tmp/', '/var/tmp', ...(process.platform === 'linux' ? [link] : [])]) {
       const moved = run('Linux', tmpdir);
       eq(moved.length, 2, 'the preflight and the suite both ran');
-      assert(moved.every((t) => t.startsWith(`${cache}/arkitect-eval-home.`)), `TMPDIR ${tmpdir} moves to ~/.cache: ${moved}`);
+      assert(moved.every((t) => t.startsWith(`${cache}/ae.`)), `TMPDIR ${tmpdir} moves to ~/.cache: ${moved}`);
+      assert(moved.every((t) => '/home/sixteen-letters1'.length + t.length - dir.length + socket <= 108), `with room for the sockets under a 16-letter user name: ${moved}`);
       eq(readdirSync(cache).length, 0, 'and nothing is left there');
     }
     eq(run('Linux', '/tmp', ['--no-preflight', '--', '--keep-temp']).join(), cache, 'dirs you asked to keep are made there too');
