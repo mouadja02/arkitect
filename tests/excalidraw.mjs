@@ -5574,6 +5574,65 @@ test('an unknown style or route value is listed under unknownKinds and drawn as 
   }
 });
 
+// The ends the app writes, read back from a scene it saved, and what it saves
+// each older name as: excalidraw/excalidraw:latest of 2026-05-06 (#490).
+const HEADS = ['arrow', 'triangle', 'triangle_outline', 'circle', 'circle_outline', 'bar', 'diamond', 'diamond_outline',
+  'cardinality_one', 'cardinality_many', 'cardinality_one_or_many', 'cardinality_exactly_one', 'cardinality_zero_or_one', 'cardinality_zero_or_many'];
+const OLD_HEADS = { dot: 'circle', crowfoot_one: 'cardinality_one', crowfoot_many: 'cardinality_many', crowfoot_one_or_many: 'cardinality_one_or_many' };
+const pairWith = (edge) => ({ nodes: [{ id: 'a', label: 'Orders' }, { id: 'b', label: 'Lines', col: 1 }], edges: [{ from: 'a', to: 'b', ...edge }] });
+
+test('every arrowhead the app writes is drawn as itself in the preview, and validate names one it does not know (#490)', () => {
+  const svgOf = (head) => {
+    const { scene } = builder.buildDiagram(pairWith({ endArrowhead: 'arrow' }), { seed: 1 });
+    scene.appState.viewBackgroundColor = '#fdf8f6';
+    scene.elements.find((el) => el.type === 'arrow').endArrowhead = head;
+    const warned = validator.validateScene(scene).warnings.filter((w) => /Arrowhead/.test(w));
+    return { svg: renderer.sceneToSvg(scene, { style: 'clean' }), warned };
+  };
+  const drawn = new Map();
+  for (const head of HEADS) {
+    const { svg, warned } = svgOf(head);
+    eq(warned.length, 0, `${head} is known: ${warned}`);
+    assert(!drawn.has(svg), `${head} is drawn the same as ${drawn.get(svg)}`);
+    drawn.set(svg, head);
+  }
+  for (const [old, now] of Object.entries(OLD_HEADS)) {
+    eq(svgOf(old).warned.length, 0, `${old} still opens in the app`);
+    eq(drawn.get(svgOf(old).svg), now, `${old} is drawn as ${now}`);
+  }
+  // The app fills an outline with the canvas colour, so the line stops at it.
+  for (const head of ['triangle_outline', 'circle_outline', 'diamond_outline', 'cardinality_zero_or_one', 'cardinality_zero_or_many']) {
+    assert(/stroke-linejoin="round" fill="#fdf8f6"/.test(svgOf(head).svg), `${head} is filled with the canvas colour`);
+  }
+  const { warned } = svgOf('banana');
+  eq(warned.length, 1, 'one warning for an unknown arrowhead');
+  assert(/endArrowhead "banana"/.test(warned[0]) && warned[0].includes('cardinality_many'), warned[0]);
+});
+
+// The app saves `dot` as `circle`, so a scene built with it and only opened and
+// saved was reported as restyled and kept its backup for good (#403). What else
+// it fills in on a save, read from one, is acted out too (#412).
+test('a scene the app only opened and saved rebuilds in silence, whatever its arrowheads (#403, #412)', () => {
+  for (const head of [...HEADS, ...Object.keys(OLD_HEADS)]) {
+    for (const routing of ['elbow', 'points']) {
+      const { scene, report } = builder.buildDiagram(pairWith({ startArrowhead: head, endArrowhead: head, routing }), { seed: 1 });
+      eq(JSON.stringify(report.unknownKinds), '[]', `${head} is accepted`);
+      for (const el of scene.elements) {
+        el.boundElements ??= [];
+        if (el.type !== 'arrow') continue;
+        for (const end of ['startArrowhead', 'endArrowhead']) el[end] = OLD_HEADS[el[end]] ?? el[end];
+        for (const end of ['startBinding', 'endBinding']) {
+          const { elementId, fixedPoint = [0.9, 0.5001] } = el[end];
+          el[end] = { mode: 'orbit', elementId, fixedPoint };
+        }
+      }
+      eq(JSON.stringify(builder.changedElements(JSON.stringify(scene))), '[]', `${head}, ${routing}: nobody changed anything`);
+      const v = validator.validateScene(scene);
+      eq(v.errors.join(), '', `${head}, ${routing}: the saved scene validates`);
+    }
+  }
+});
+
 test('an unknown colour or arrowhead is listed under unknownKinds and never reaches the scene (#490)', () => {
   const bad = {
     canvasBackground: 'sky-blue',
@@ -5616,7 +5675,7 @@ test('an unknown colour or arrowhead is listed under unknownKinds and never reac
   eq(built.scene.appState.viewBackgroundColor, '#fdf8f6', 'a hex canvas is kept');
   assert(built.scene.elements.some((el) => el.backgroundColor === '#eee') && built.scene.elements.some((el) => el.strokeColor === '#333'), 'node colours are kept');
   eq(JSON.stringify(built.scene.elements.filter((el) => el.type === 'arrow').map((el) => [el.startArrowhead, el.endArrowhead])), '[["bar",null]]', 'null still means none');
-  for (const head of ['arrow', 'triangle', 'triangle_outline', 'dot', 'circle', 'circle_outline', 'bar', 'diamond', 'diamond_outline']) {
+  for (const head of HEADS) {
     const r = builder.buildDiagram({ nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', col: 1 }], edges: [{ from: 'a', to: 'b', endArrowhead: head }] }, { seed: 1 });
     eq(JSON.stringify(r.report.unknownKinds), '[]', `${head} is accepted`);
   }

@@ -325,8 +325,13 @@ and `as-is-to-be.spec.json` (two pages), each with its PNG. Pattern fragments:
 | boundary | `id`, `kind`, `label`, `parent`, `col`, `row`, `cols`, `rows`, `padLeft`/`padTop`/`padRight`/`padBottom`, `color` or `accent`, `fill`, `dashed` (`false` draws it solid), `strokeStyle`, `strokeWidth`, `roughness`, `labelPlacement` (`inside`, or `outside`: a large name above the top-left corner), `fontSize` |
 | edge | `id`, `from`, `to`, `kind`, `label`, `route`, `routing`, `color`, `strokeStyle`, `strokeWidth`, `roughness`, `startArrowhead` (none by default), `endArrowhead` (`arrow`; `null` for none), `gap` (between an end and its node, 8), `labelColor`, `labelSize` (16), `labelBound` (`true` binds the label to the arrow). An edge whose `color`, `strokeStyle` or `strokeWidth` differs from its kind's is named in `notes`, since the legend no longer matches it |
 
-An arrowhead is `arrow`, `triangle`, `triangle_outline`, `dot`, `circle`,
-`circle_outline`, `bar`, `diamond` or `diamond_outline`. A colour (`fill`,
+An arrowhead is `arrow`, `triangle`, `triangle_outline`, `circle`,
+`circle_outline`, `bar`, `diamond`, `diamond_outline`, or a crow's foot for a
+data model: `cardinality_one`, `cardinality_many`, `cardinality_one_or_many`,
+`cardinality_exactly_one`, `cardinality_zero_or_one` or
+`cardinality_zero_or_many`. The app's older names, `dot` and `crowfoot_one`,
+`crowfoot_many` and `crowfoot_one_or_many`, are written as the ones it saves
+them under. A colour (`fill`,
 `labelColor`, an edge's `color`, a boundary's `fill`) is a hex colour (`#rgb`, `#rrggbb`, or either with alpha),
 `transparent` or a palette name, which draws as that swatch's stroke (its
 background for a `fill`). `canvasBackground` is one of its five names or a hex
