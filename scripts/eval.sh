@@ -58,8 +58,11 @@ cannot move a score unseen; the summary and the scoreboard name it.
 
 Before the suite, one haiku run of scripts/eval-preflight writes a file in its
 working directory, for about a cent. If it cannot, nothing else runs and the
-script exits 2: Claude Code 2.1.308 ran every case read-only, and a full run
-then measured the sandbox, not the plugin.
+script exits 2: a full run would measure the sandbox, not the plugin.
+
+On Linux the runs' folders go in ~/.cache/arkitect-eval when TMPDIR is unset or
+under /tmp, /var/tmp, /dev/shm or /run/shm, where Claude Code's eval sandbox
+lets no case write (#516). Any other TMPDIR is used as it is.
 
 The run fails if a tier-1 case scores below 1, a run errors, or a case falls
 below its baseline; tiers 2 and 3 are expected below 1 (evals/README.md).
@@ -153,15 +156,33 @@ if [ "$CHECK_ONLY" -eq 1 ]; then echo; echo "all required prerequisites are pres
 
 # ---------------------------------------------------------------- isolated HOME
 
+# `claude plugin eval` makes each run's folder in TMPDIR, and on Linux its
+# sandbox then denies every write under these four, that folder included, so no
+# case could write a file (#516, anthropics/claude-code#104631). A TMPDIR inside
+# them moves to ~/.cache, in a folder of its own, because the sandbox also
+# denies reads of the folder HOME sits in.
+write_denied() {
+  local real
+  real="$(cd "$1" 2>/dev/null && pwd -P)" || real="$1"
+  case "$1/" in /tmp/*|/var/tmp/*|/dev/shm/*|/run/shm/*) return 0 ;; esac
+  case "$real/" in /tmp/*|/var/tmp/*|/dev/shm/*|/run/shm/*) return 0 ;; esac
+  return 1
+}
+TMP_BASE="${TMPDIR:-/tmp}"
+if [ "$(uname -s)" = "Linux" ] && write_denied "$TMP_BASE" && ! write_denied "$HOME"; then
+  TMP_BASE="$HOME/.cache/arkitect-eval"
+  mkdir -p "$TMP_BASE" || die "cannot create $TMP_BASE"
+fi
+
 # Only the two paths Claude Code needs to know who you are. Nothing else from
 # the real home is visible, so ~/.docker is simply not there to be refused.
-SANDBOX_HOME="$(mktemp -d "${TMPDIR:-/tmp}/arkitect-eval-home.XXXXXX")"
+SANDBOX_HOME="$(mktemp -d "$TMP_BASE/arkitect-eval-home.XXXXXX")" || die "cannot create a folder in $TMP_BASE"
 # Each run's trace.jsonl lives in a temp dir that `claude plugin eval` deletes
 # unless told --keep-temp, so a reply a grader failed could not be read after
 # the run (#374). The run keeps them in a TMPDIR of its own, the summary copies
 # the traces out, and this removes the rest, a copy of the Claude config
 # included. Its dirs are read-only, so they are made writable first. With
-# --keep-temp passed after --, the kept dirs stay where they always did.
+# --keep-temp passed after --, the kept dirs stay in TMP_BASE.
 RUN_TMP="$SANDBOX_HOME/tmp"
 mkdir -p "$RUN_TMP"
 # Resuming a case's history.jsonl writes the continued session beside it, in
@@ -184,12 +205,13 @@ STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
 OUT="${OUT:-$ROOT/evals/results/$STAMP}"
 mkdir -p "$OUT" || die "cannot create $OUT"
 
-# Claude Code 2.1.308 ran every case in a sandbox whose working directory and
-# TMPDIR were read-only: nothing a case built could be written, every Bash call
-# reported exit 1, and a full Haiku run scored 0.69 on tier 1, where its board
-# holds 1.00. One case that writes a file goes first, so a sandbox like that stops
-# the run in a minute instead of after its spend. It always keeps its temp dir
-# in RUN_TMP, where the summary finds the trace and cleanup removes it.
+# With its folder under /tmp (above), Claude Code 2.1.308 ran every case with a
+# read-only working directory and TMPDIR: nothing a case built could be written,
+# every Bash call reported exit 1, and a full Haiku run scored 0.69 on tier 1,
+# where its board holds 1.00. One case that writes a file goes first, so a
+# sandbox like that stops the run in a minute instead of after its spend. It
+# always keeps its temp dir in RUN_TMP, where the summary finds the trace and
+# cleanup removes it.
 if [ "$PREFLIGHT" -eq 1 ]; then
   PRE="$OUT/preflight"
   mkdir -p "$PRE" || die "cannot create $PRE"
@@ -203,7 +225,11 @@ if [ "$PREFLIGHT" -eq 1 ]; then
   if node "$HERE/eval-summary.mjs" "$PRE/result.json" --traces "$PRE/traces" --effort "$EFFORT" > "$PRE/summary.txt" 2>&1; then
     echo "preflight: ok"
   elif grep -qs 'Read-only file system' "$PRE"/traces/*.jsonl; then
-    die "a case cannot write its own working directory: this Claude Code runs eval cases read-only (2.1.308 does, 2.1.302 does not; evals/README.md), so every case that builds a file would fail for that. The suite was not run; the check is in $PRE"
+    version="$(sed -n 's/.*"claudeVersion": *"\([^"]*\)".*/\1/p' "$PRE/result.json" 2>/dev/null)"
+    die "a case cannot write its own working directory: Claude Code ${version:-(version unknown)} ran it read-only in $RUN_TMP, so every case that builds a file would fail for that. The suite was not run; the check is in $PRE.
+If that folder is under /tmp, /var/tmp, /dev/shm or /run/shm, set TMPDIR to one that is not. Otherwise run 2.1.302, the version the committed boards used:
+  npm install --prefix ~/claude-2.1.302 @anthropic-ai/claude-code@2.1.302
+  PATH=~/claude-2.1.302/node_modules/.bin:\$PATH scripts/eval.sh ..."
   else
     why="$(grep -m1 -E '^ +(ERROR|CRIT|FAIL)' "$PRE/summary.txt" 2>/dev/null | sed 's/^ *//')"
     die "the preflight case did not pass, so the suite was not run${why:+: $why}. See $PRE/summary.txt and run.log, or skip it with --no-preflight"
@@ -225,7 +251,7 @@ args=(plugin eval "$ROOT"
 [ -n "$CASE" ] && args+=(--case "$CASE")
 for t in ${TAGS+"${TAGS[@]}"}; do args+=(--tag "$t"); done
 args+=(${PASSTHROUGH+"${PASSTHROUGH[@]}"})
-if [ "$KEEP" -eq 0 ]; then args+=(--keep-temp); run_tmp="$RUN_TMP"; else run_tmp="${TMPDIR:-/tmp}"; fi
+if [ "$KEEP" -eq 0 ]; then args+=(--keep-temp); run_tmp="$RUN_TMP"; else run_tmp="$TMP_BASE"; fi
 
 # `claude plugin eval` takes no --effort, and ignores one given before
 # `plugin`: the variable is the one route that reaches its runs.

@@ -118,7 +118,7 @@ A trace holds every tool call and the final reply, so a grader
 that failed a reply can be checked against it. `claude plugin eval` deletes
 them with its temp dirs, so the script runs it with `--keep-temp` in a private
 `TMPDIR`, copies the traces out and removes the rest. `-- --keep-temp` keeps
-the dirs where they always were (#374).
+the dirs, in your `TMPDIR` or where the script moved it (#374, #516).
 
 It runs the model at medium effort unless given `--effort`: Claude Code's
 default on Haiku, Sonnet and Opus, and what a user gets. `claude plugin eval`
@@ -130,8 +130,8 @@ unseen, and the summary's first line and the scoreboard name the effort.
 Before the suite it runs one case of its own, `scripts/eval-preflight/can-write`,
 once on Haiku for about a cent: the agent writes a file in its working
 directory and a regex grader reads it back. If the file is not there, nothing
-else runs and the script exits 2, saying so when the trace shows a read-only
-file system, as every case on Claude Code 2.1.308 did (below). `--no-preflight`
+else runs and the script exits 2; when the trace shows a read-only file system,
+it says so and prints what to change (below). `--no-preflight`
 skips it. The case lives outside `evals/`, so it is never part of the suite or
 a scoreboard.
 
@@ -336,16 +336,19 @@ Caveats:
   help - `~/.docker` is read either way. `scripts/eval.sh` runs with `HOME` set
   to a temporary directory linking only `~/.claude` and `~/.claude.json`, so
   `~/.docker` is not there to be refused and your real one is never touched.
-- **Claude Code 2.1.308 runs every case read-only.** The case's working
-  directory, its `TMPDIR` and its `HOME` are all mounted read-only in the
-  sandbox, so nothing a case builds can be written, and every Bash call
-  reports `Exit code 1`, even one that printed its output. A full Haiku run
-  scored 0.69 on tier 1, where its board holds 1.00; the same case, plugin and
-  model on 2.1.302 scored 1.00 with no read-only error, and moving `TMPDIR` out
-  of the isolated `HOME` changed nothing. The preflight stops such a run. Until
-  a later version fixes it, run an earlier one from
-  `~/.local/share/claude/versions/` first on `PATH`: link it as `claude` in an
-  empty directory `<dir>`, then `PATH=<dir>:$PATH scripts/eval.sh …`.
+- **On Linux, no case can write a file when the runs are under `/tmp`.**
+  `claude plugin eval` makes each run's folder in `TMPDIR`, and its sandbox
+  denies writes to all of `/tmp`, `/var/tmp`, `/dev/shm` and `/run/shm`. The
+  case's working directory, `TMPDIR` and `HOME` are then read-only, and every
+  Bash call reports `Exit code 1`, even one that printed its output. A full
+  Haiku run on 2.1.308 scored 0.69 on tier 1, where its board holds 1.00. The
+  first version reported is 2.1.304, and 2.1.358 still writes that rule; 2.1.302
+  ran the suite
+  ([anthropics/claude-code#104631](https://github.com/anthropics/claude-code/issues/104631)).
+  `scripts/eval.sh` puts the runs in `~/.cache/arkitect-eval` instead, unless
+  your `TMPDIR` is already outside those four (#516). Set `TMPDIR` the same way
+  to drive `claude plugin eval` yourself. If the preflight still finds a
+  read-only file system, it prints the commands that run 2.1.302.
 - `claude plugin eval` refuses every case of a plugin that holds a hard link
   anywhere in it: "a file in the plugin has more than one name". The test
   suite's two #391 tests make such links under `tests/output/`; they remove
