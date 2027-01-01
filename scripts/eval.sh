@@ -234,7 +234,7 @@ if [ "$PREFLIGHT" -eq 1 ]; then
   elif grep -qs 'Read-only file system' "$PRE"/traces/*.jsonl; then
     version="$(sed -n 's/.*"claudeVersion": *"\([^"]*\)".*/\1/p' "$PRE/result.json" 2>/dev/null)"
     die "a case cannot write its own working directory: Claude Code ${version:-(version unknown)} ran it read-only in $RUN_TMP, so every case that builds a file would fail for that. The suite was not run; the check is in $PRE.
-If that folder is under /tmp, /var/tmp, /dev/shm or /run/shm, set TMPDIR to one that is not. Otherwise run 2.1.302, the version the committed boards used:
+If that folder is under /tmp, /var/tmp, /dev/shm or /run/shm, set TMPDIR to one that is not. Otherwise run 2.1.302, the version the Sonnet and Opus boards used:
   npm install --prefix ~/claude-2.1.302 @anthropic-ai/claude-code@2.1.302
   PATH=~/claude-2.1.302/node_modules/.bin:\$PATH scripts/eval.sh ..."
   else
