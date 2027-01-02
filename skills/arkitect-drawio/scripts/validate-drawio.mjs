@@ -581,7 +581,10 @@ export function validateFile(path, { pageIndex = null, products = true } = {}) {
     // boxes and a caption, and no connector. The chip was measured above
     // (`beforeArrow`, #241) and compared with containers only. One warning for
     // a label, whatever it covers; widening the gap or shortening the label
-    // clears every cause at once (#473).
+    // clears every cause at once (#473). Nodes one above the other have that
+    // gap between their rows, and no `col` widens it (#542).
+    const oneAboveOther = (a, b) => Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x)
+      && Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y);
     let labelsOverCells = 0;
     for (const t of texts) {
       if (t.edge === undefined) continue;
@@ -593,7 +596,9 @@ export function validateFile(path, { pageIndex = null, products = true } = {}) {
       const cellsUnder = under.slice(0, 3).map((k) => `cell "${k.id}"`);
       if (under.length > 3) cellsUnder.push(`${under.length - 3} more`);
       const what = [under.length ? `lies over ${cellsUnder.join(' and ')}` : '', arrowhead ? 'covers its own arrowhead' : ''].filter(Boolean).join(' and ');
-      warnings.push(`${label}: the label of edge "${t.edge}" ${what}; shorten the label, or widen the gap between the nodes with a fractional \`col\` or a larger \`layout.colPitch\``);
+      const r = routes.find((x) => x.id === t.edge);
+      const k = oneAboveOther(abs.get(r.source), abs.get(r.target)) ? 'row' : 'col';
+      warnings.push(`${label}: the label of edge "${t.edge}" ${what}; shorten the label, or widen the gap between the nodes with a fractional \`${k}\` or a larger \`layout.${k}Pitch\``);
     }
 
     // A cell that names a container as its parent but is drawn past its

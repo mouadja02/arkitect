@@ -225,9 +225,10 @@ function placeLabel(segments, chip, obstacles, captions, containers, chips, line
       || (within(box, g) && !overlap(box, { x: g.x, y: g.y, width: g.width, height: HEADER })))
     && ![...obstacles, ...captions].some((o) => overlap(box, o.box)) && !chips.some((c) => overlap(box, c))
     && !lines.some((l) => crosses(l, box));
+  // Two ends on one point leave no length to place along; 0 is the middle (#542).
   const place = (d) => {
     chips.push(boxAt(pointAt(segments, d)));
-    return Math.round((2 * d / total - 1) * 1000) / 1000;
+    return total ? Math.round((2 * d / total - 1) * 1000) / 1000 : 0;
   };
   let start = 0;
   const runs = segments.map(([a, b]) => {
