@@ -1630,6 +1630,28 @@ test('the upstream workflow can open issues and nothing else', () => {
   assert((yml.match(/"\$code" -ge 2/g) ?? []).length === 2, 'a failed check must not open an issue');
 });
 
+// The January 2027 drift check stopped at "403 rate limit exceeded": its step
+// never passed the token upstream.mjs reads, so every API call went out without
+// one from a runner's shared address, and the quarter's check was lost.
+const requests = [];
+const drop = () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } }); };
+for (const answers of [[drop, drop, () => ({ status: 200 })], [() => ({ status: 503 })], [() => ({ status: 403 })], [drop]]) {
+  let calls = 0;
+  const fetcher = async () => { calls += 1; return answers[Math.min(calls, answers.length) - 1](); };
+  requests.push({ ...await settle(upstream.request('https://x.example/logo.svg', { fetcher, wait: async () => {} })), calls });
+}
+test('the drift check is given the workflow token, and one dropped connection does not end it', () => {
+  const yml = readFileSync(join(ROOT, '.github', 'workflows', 'upstream-watch.yml'), 'utf8').replaceAll('\r\n', '\n');
+  const step = yml.split(/\n {6}- /).find((s) => s.includes('--check-drift'));
+  assert(/^ {8}env:\n(?: {10}.*\n)*? {10}GITHUB_TOKEN: \$\{\{ github\.token \}\}$/m.test(step), `the step that calls the GitHub API sets GITHUB_TOKEN:\n${step}`);
+
+  const [recovered, down, refused, dead] = requests;
+  eq(`${recovered.value?.status} ${recovered.calls}`, '200 3', `two dropped connections, then an answer: ${recovered.error?.message}`);
+  eq(`${down.value?.status} ${down.calls}`, '503 3', 'a server still down is returned after three tries, for the caller to refuse');
+  eq(`${refused.value?.status} ${refused.calls}`, '403 1', 'a refusal is an answer, not tried again');
+  eq(dead.error?.message, 'ECONNRESET for https://x.example/logo.svg, 3 tries', 'a connection that never works names its URL');
+});
+
 test('the AWS pack is built from Amazon\'s pinned icon package and keeps every palette id (#8)', () => {
   const manifest = packs.loadManifest();
   const pack = manifest.packs.find((p) => p.id === 'aws');

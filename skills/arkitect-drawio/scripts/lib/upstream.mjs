@@ -25,13 +25,32 @@ export const GITHUB_API = 'https://api.github.com';
 
 const LIB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'libraries');
 
+// The drift check makes over 200 requests and runs once a quarter, so one
+// dropped connection must not end it. A connection that fails, or a 5xx, is
+// tried twice more; what still fails names its URL, where Node says only
+// "fetch failed". Any other answer, a 403 included, is returned at once.
+export async function request(url, { headers, tries = 3, fetcher = fetch,
+  wait = (ms) => new Promise((done) => { setTimeout(done, ms); }) } = {}) {
+  for (let n = 1; ; n++) {
+    let failure = null;
+    try {
+      const res = await fetcher(url, { redirect: 'follow', headers });
+      if (res.status < 500 || n === tries) return res;
+    } catch (err) {
+      failure = err.cause?.code ?? err.cause?.message ?? err.message;
+    }
+    if (n === tries) throw new Error(`${failure} for ${url}, ${tries} tries`);
+    await wait(n * 2000);
+  }
+}
+
 // Unauthenticated, the GitHub API allows 60 requests an hour; the workflow
 // passes its token so one run over every repository stays well inside the limit.
 async function fetchJson(url) {
   const headers = { accept: 'application/json' };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (token && url.startsWith(`${GITHUB_API}/`)) headers.authorization = `Bearer ${token}`;
-  const res = await fetch(url, { redirect: 'follow', headers });
+  const res = await request(url, { headers });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
   return res.json();
 }
@@ -39,7 +58,7 @@ async function fetchJson(url) {
 // A file that is gone is an answer; anything else that is not a 200 means the
 // check could not look, and must fail rather than report clean.
 async function probeUrl(url) {
-  const res = await fetch(url, { redirect: 'follow' });
+  const res = await request(url);
   if (res.status === 404 || res.status === 410) return { status: res.status };
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
   return { status: res.status, sha256: sha256(Buffer.from(await res.arrayBuffer())) };
@@ -50,7 +69,7 @@ const readCommitted = (src, file) => sha256(readFileSync(join(LIB_DIR, src.dir, 
 // Hashed in memory, never cached: a check must not replace the archive the next
 // build reads, or a drifted source would stop failing the build.
 async function fetchSha256(url) {
-  const res = await fetch(url, { redirect: 'follow' });
+  const res = await request(url);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
   return sha256(Buffer.from(await res.arrayBuffer()));
 }
