@@ -5578,6 +5578,34 @@ test('validate warns once on an edge label that lies over a node or over its own
   }
 });
 
+// Two icons one above the other whose ends met on one point gave a route of no
+// length, the label's place along it came out 0 / 0, and the build refused the
+// spec naming a cell no spec holds. And the warning a tight column does get
+// named `col` and `colPitch`, which move nothing apart there (#542).
+test('a labelled edge whose two ends meet builds, and the warning names the row that parts them (#542)', () => {
+  const icons = (rowPitch, edge = {}) => ({
+    layout: { rowPitch },
+    nodes: ['a', 'b'].map((id, row) => ({ id, kind: 'icon', icon: 'aws/aws-lambda', label: id.toUpperCase(), col: 0, row })),
+    edges: [{ from: 'a', to: 'b', label: 'l', ...edge }],
+  });
+  const at = (spec) => builder.buildDiagram(spec).xml.match(/id="e1-lbl"[^>]*><mxGeometry x="([^"]*)"/)?.[1];
+  // 78px of icon and 34px of caption: at 112 the ends meet, at 113 they are 1px apart.
+  eq(`${at(icons(112))} ${at(icons(113))}`, '0 0', 'the label sits at the middle, as it does a pixel further on');
+  const over = (name, spec) => buildAndValidate(name, spec).warnings.filter((w) => w.includes('the label of edge "e1"'));
+  const met = over('ends-met', icons(112));
+  eq(met.join(), over('ends-1px', icons(113)).join(), 'and validate says of it what it says a pixel further on');
+  assert(met.length === 1 && met[0].includes('a fractional `row` or a larger `layout.rowPitch`') && !met[0].includes('col'), met.join(' | '));
+  eq(buildAndValidate('ends-apart', icons(200)).warnings.join(' | '), '', 'a larger rowPitch, as it says, clears it');
+
+  // Two boxes side by side that touch, joined at the side they share.
+  const touching = { layout: { colPitch: 180 }, nodes: [{ id: 'a', kind: 'box', label: 'A', width: 180, col: 0 }, { id: 'b', kind: 'box', label: 'B', width: 180, col: 1 }],
+    edges: [{ from: 'a', to: 'b', label: 'l', exit: 'right', entry: 'left' }] };
+  eq(at(touching), '0', 'ends that meet sideways');
+  const beside = over('ends-beside', touching);
+  assert(beside.length === 1 && beside[0].includes('a fractional `col` or a larger `layout.colPitch`'), beside.join(' | '));
+  eq(at(icons(112, { labelPos: 0.4 })), '0.4', 'a labelPos the spec gives stays');
+});
+
 // The builder leaves a self-loop to Draw.io, and validate models a route as a
 // line between two ports, so a loop became one segment lying on its own node:
 // its label then "lay over" that node and "covered its own arrowhead", advice

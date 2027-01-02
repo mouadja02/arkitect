@@ -1759,6 +1759,32 @@ test('validate warns once on an edge label that lies over a node (#473)', () => 
   }
 });
 
+// Both label warnings said to widen the gap with `col` and `colPitch`, which
+// move nothing apart when one node is above the other (#542).
+test('a label warning names the row for nodes one above the other, and the column for nodes side by side (#542)', () => {
+  const four = 'one\ntwo\nthree\nfour';
+  const warned = (spec) => validator.validateScene(builder.buildDiagram(spec, { seed: 1 }).scene).warnings.filter((w) => w.startsWith('edge label '));
+  const column = (layout, label, parent) => ({
+    layout,
+    ...(parent && { boundaries: [{ id: 'up', label: 'Up' }, { id: 'down', label: 'Down' }] }),
+    nodes: ['up', 'down'].map((p, row) => ({ id: `n${row}`, label: 'N', col: 0, row, ...(parent && { parent: p }) })),
+    edges: [{ from: 'n0', to: 'n1', label }],
+  });
+  const over = warned(column({ rowPitch: 130 }, four));
+  assert(over.length === 1 && over[0].includes('lies over') && over[0].includes('a fractional `row` or a larger `layout.rowPitch`'), over.join(' | '));
+  eq(warned(column({ rowPitch: 130, colPitch: 900 }, four)).length, 1, 'a larger colPitch never cleared it');
+  eq(warned(column({ rowPitch: 300 }, four)).join(' | '), '', 'a larger rowPitch does');
+
+  const border = warned(column({ rowPitch: 200 }, 'one\ntwo', true));
+  assert(border.length === 1 && border[0].includes('lies across the border of'), border.join(' | '));
+  assert(border[0].includes('put the label on fewer lines') && border[0].includes('between the rows with a larger `layout.rowPitch`'), border[0]);
+  eq(warned(column({ rowPitch: 200 }, 'one two', true)).join(' | '), '', 'one line fits, where two did not');
+  eq(warned(column({ rowPitch: 300 }, 'one\ntwo', true)).join(' | '), '', 'and so does a larger rowPitch');
+
+  const side = warned({ nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', col: 1 }], edges: [{ from: 'a', to: 'b', label: 'publishes order events nightly' }] });
+  assert(side.length === 1 && side[0].includes('a fractional `col` or a larger `layout.colPitch`'), side.join(' | '));
+});
+
 // A label whose only collision was a boundary's border never started the search
 // along its run, and validate had no check for it: fifteen sat on borders in the
 // committed examples (#475).

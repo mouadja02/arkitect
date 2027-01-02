@@ -440,7 +440,19 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
   // across their outlines. The builder slides a label off a node when its run
   // has room and leaves it where it is when it has none, and no check compared
   // a free label with a shape. One warning for a label, whatever it covers:
-  // shortening it or widening the gap clears every cause at once (#473).
+  // shortening it or widening the gap clears every cause at once (#473). Nodes
+  // one above the other have that gap between their rows, and no `col` widens
+  // it (#542).
+  const pitchOf = (edge) => {
+    const arrow = live.find((el) => el.type === 'arrow' && tagOf(el)?.edge === edge);
+    const [a, b] = [arrow?.startBinding, arrow?.endBinding].map((end) => {
+      const shape = byId.get(end?.elementId);
+      const drawn = shape && drawnNodes.get(tagOf(shape)?.node);
+      return drawn && bbox(drawn);
+    });
+    return a && b && Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x)
+      && Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y) ? 'row' : 'col';
+  };
   let labelsOverNodes = 0;
   for (const t of live.filter((el) => el.type === 'text' && !el.containerId && typeof tagOf(el)?.edge === 'string')) {
     const a = elementBox(t);
@@ -454,8 +466,9 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
     if (!under.length) continue;
     labelsOverNodes++;
     if (labelsOverNodes > 10) continue;
+    const k = pitchOf(tagOf(t).edge);
     warnings.push(`edge label ${who(t.id)} lies over ${under.slice(0, 3).join(' and ')}${under.length > 3 ? ` and ${under.length - 3} more` : ''}; `
-      + 'shorten the label, or widen the gap between the nodes with a fractional `col` or a larger `layout.colPitch`');
+      + `shorten the label, or widen the gap between the nodes with a fractional \`${k}\` or a larger \`layout.${k}Pitch\``);
   }
 
   // An edge label on a boundary's border belongs to neither side of it, and the
@@ -471,8 +484,10 @@ export function validateScene(scene, { path = '<scene>', products = true } = {})
     if (!on.length) continue;
     labelsOverBorders++;
     if (labelsOverBorders > 10) continue;
+    const k = pitchOf(tagOf(t).edge);
+    const [lines, gap] = k === 'row' ? ['put the label on fewer lines', 'rows'] : ['break the label onto two lines', 'columns'];
     warnings.push(`edge label ${who(t.id)} lies across the border of ${on.slice(0, 3).map((r) => who(r.id)).join(' and ')}; `
-      + 'break the label onto two lines or shorten it, or widen the gap between the columns with a larger `layout.colPitch`');
+      + `${lines} or shorten it, or widen the gap between the ${gap} with a larger \`layout.${k}Pitch\``);
   }
 
   let tight = 0;
