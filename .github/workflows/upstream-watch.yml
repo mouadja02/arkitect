@@ -75,6 +75,10 @@ jobs:
 
       - name: Compare every pin with what upstream publishes now
         id: check
+        env:
+          # One GitHub API call for each logo repository. Runners share
+          # addresses, so the 60 an hour allowed without a token may be spent.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set +e
           node skills/arkitect-drawio/scripts/build-packs.mjs --check-drift --report report.md
